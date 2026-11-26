@@ -83,4 +83,6 @@ module "monitoring_function" {
     cloudo_checkout_cdn_switch               = var.enabled_resource.cloudo_checkout_cdn_switch
     nexi_postgres_public_enabled             = var.nexi_postgres_public_enabled
   })
+
+  icinga_settings = {}
 }
