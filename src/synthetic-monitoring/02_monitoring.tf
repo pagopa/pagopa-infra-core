@@ -85,10 +85,11 @@ module "monitoring_function" {
   })
 
   icinga_settings = {
-    enabled    = var.icinga_enabled
-    api_url    = var.icinga_enabled ? "https://${module.secrets_cpm[0].values["icinga-api-url"].value}" : null
-    password   = var.icinga_enabled ? module.secrets_cpm[0].values["icinga-api-synthetic-password"].value : null
-    bp_api_url = var.icinga_enabled ? "https://${module.secrets_cpm[0].values["icinga-api-url"].value}/bp-api" : null
-    bp_name    = var.icinga_enabled ? module.secrets_cpm[0].values["icinga-business-process-name"].value : null
+    enabled      = var.icinga_enabled
+    api_url      = var.icinga_enabled ? "https://${module.secrets_cpm[0].values["icinga-api-url"].value}" : null
+    password     = var.icinga_enabled ? module.secrets_cpm[0].values["icinga-api-synthetic-password"].value : null
+    bp_api_url   = var.icinga_enabled ? "https://${module.secrets_cpm[0].values["icinga-api-url"].value}/bp-api" : null
+    bp_name      = var.icinga_enabled ? module.secrets_cpm[0].values["icinga-business-process-name"].value : null
+    bp_api_token = var.icinga_enabled ? module.secrets_cpm[0].values["icinga-bp-api-token"].value : null
   }
 }
