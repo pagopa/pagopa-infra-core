@@ -1,0 +1,1072 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-azure-data-explorer-datasource",
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "description": "Mostra il numero totale di chiamate demandPaymentNotice raggruppate per ID_SOGGETTO_SERVIZIO",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID_SOGGETTO_SERVIZIO"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "00003": {
+                        "index": 1,
+                        "text": "Passaporto"
+                      },
+                      "00004": {
+                        "index": 0,
+                        "text": "Bollo Auto"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "displayLabels": [],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "percent",
+            "value"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^TOTALE$/",
+          "values": true
+        },
+        "sort": "desc",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| summarize TOTALE=count() by tostring(ID_SOGGETTO_SERVIZIO)",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Attivazione per ID Soggetto Servizio",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-azure-data-explorer-datasource",
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "description": "Mostra il numero totale di chiamate demandPaymentNotice raggruppate per Ente Creditore",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "displayLabels": [],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "percent",
+            "value"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^TOTALE$/",
+          "values": true
+        },
+        "sort": "desc",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| summarize TOTALE=count() by tostring(ID_DOMINIO)\n| join kind=inner PA on ID_DOMINIO\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), ID_DOMINIO, RAGIONE_SOCIALE)\n| project RAGIONE_SOCIALE, TOTALE",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Attivazione per Ente Creditore",
+      "type": "piechart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-azure-data-explorer-datasource",
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "description": "Mostra il numero totale di chiamate demandPaymentNotice raggruppate per Ente Creditore",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "fieldMinMax": false,
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 9,
+      "options": {
+        "displayLabels": [],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "percent",
+            "value"
+          ]
+        },
+        "pieType": "pie",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^TOTALE$/",
+          "values": true
+        },
+        "sort": "desc",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| summarize TOTALE=count() by tostring(PSP)\n| join kind=inner PSP on $left.PSP == $right.ID_PSP\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), ID_PSP, RAGIONE_SOCIALE)\n| project RAGIONE_SOCIALE, TOTALE\n| sort by TOTALE desc",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Attivazione per Ente Creditore",
+      "type": "piechart"
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "id": 4,
+      "panels": [
+        {
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "description": "Mostra il numero totale di chiamate demandPaymentNotice raggruppate ID_DOMINIO",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              "fieldMinMax": false,
+              "mappings": [],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 7,
+            "x": 0,
+            "y": 9
+          },
+          "id": 5,
+          "maxPerRow": 2,
+          "options": {
+            "displayLabels": [],
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "values": [
+                "percent",
+                "value"
+              ]
+            },
+            "pieType": "pie",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^TOTALE$/",
+              "values": true
+            },
+            "sort": "desc",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "12.4.13",
+          "repeat": "ente_creditore",
+          "repeatDirection": "v",
+          "targets": [
+            {
+              "OpenAI": false,
+              "database": "re",
+              "datasource": {
+                "type": "grafana-azure-data-explorer-datasource",
+                "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+              },
+              "expression": {
+                "groupBy": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "reduce": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "where": {
+                  "expressions": [],
+                  "type": "and"
+                }
+              },
+              "pluginVersion": "7.2.10",
+              "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO == $iss\n| where ID_DOMINIO in ($ente_creditore)\n| summarize TOTALE=count() by tostring(ID_DOMINIO)\n| join kind=inner PA on ID_DOMINIO\n| project RAGIONE_SOCIALE, TOTALE",
+              "querySource": "raw",
+              "queryType": "KQL",
+              "rawMode": true,
+              "refId": "A",
+              "resultFormat": "table"
+            }
+          ],
+          "title": "Numero di demandPaymentNotice per $iss per $ente_creditore",
+          "type": "piechart"
+        },
+        {
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "description": "Mostra il numero di demandPaymentNotice relative al servizio $iss verso l'ente $ente_creditore per ogni giornata",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": true,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "demandPaymentNotice count",
+                "axisPlacement": "auto",
+                "fillOpacity": 80,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "lineWidth": 3,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "fieldMinMax": false,
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "INSERTED_TIMESTAMP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.gradientMode",
+                    "value": "none"
+                  },
+                  {
+                    "id": "custom.axisLabel",
+                    "value": "Giornata di Pagamento"
+                  },
+                  {
+                    "id": "displayName",
+                    "value": "Giornata di Pagamento"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "RAGIONE_SOCIALE"
+                },
+                "properties": [
+                  {
+                    "id": "displayName",
+                    "value": "Ragione Sociale"
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 17,
+            "x": 7,
+            "y": 9
+          },
+          "id": 3,
+          "options": {
+            "barRadius": 0.2,
+            "barWidth": 0.9,
+            "fullHighlight": false,
+            "groupWidth": 0.7,
+            "legend": {
+              "calcs": [],
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": false
+            },
+            "orientation": "auto",
+            "showValue": "auto",
+            "stacking": "none",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            },
+            "xTickLabelRotation": 0,
+            "xTickLabelSpacing": 200
+          },
+          "pluginVersion": "12.4.13",
+          "repeat": "ente_creditore",
+          "repeatDirection": "v",
+          "targets": [
+            {
+              "OpenAI": false,
+              "database": "re",
+              "datasource": {
+                "type": "grafana-azure-data-explorer-datasource",
+                "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+              },
+              "expression": {
+                "groupBy": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "reduce": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "where": {
+                  "expressions": [],
+                  "type": "and"
+                }
+              },
+              "pluginVersion": "7.2.10",
+              "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO == $iss\n| where ID_DOMINIO in ($ente_creditore)\n| summarize Totale=count() by ID_DOMINIO, ID_SOGGETTO_SERVIZIO, bin(INSERTED_TIMESTAMP, 1d)\n| join kind=inner PA on ID_DOMINIO\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), ID_DOMINIO, strcat(ID_DOMINIO, \" - \", RAGIONE_SOCIALE))\n| project INSERTED_TIMESTAMP, RAGIONE_SOCIALE, Totale\n//| extend INSERTED_TIMESTAMP=datetime_local_to_utc(todatetime(format_datetime(INSERTED_TIMESTAMP, \"yyyy-MM-dd\")), \"Europe/Rome\")\n| extend INSERTED_TIMESTAMP=format_datetime(INSERTED_TIMESTAMP, \"yyyy-MM-dd\")\n| sort by INSERTED_TIMESTAMP asc",
+              "querySource": "raw",
+              "queryType": "KQL",
+              "rawMode": true,
+              "refId": "A",
+              "resultFormat": "table"
+            }
+          ],
+          "title": "Andamento demandPaymentNotice $iss su $ente_creditore",
+          "type": "barchart"
+        },
+        {
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "description": "Mostra il numero totale di chiamate demandPaymentNotice raggruppate per ID_SOGGETTO_SERVIZIO",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              "fieldMinMax": false,
+              "mappings": [],
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 16,
+            "w": 8,
+            "x": 0,
+            "y": 25
+          },
+          "id": 7,
+          "options": {
+            "displayLabels": [
+              "name",
+              "percent"
+            ],
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true,
+              "values": [
+                "percent",
+                "value"
+              ]
+            },
+            "pieType": "pie",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "/^TOTALE$/",
+              "values": true
+            },
+            "sort": "desc",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "pluginVersion": "12.4.13",
+          "repeatDirection": "h",
+          "targets": [
+            {
+              "OpenAI": false,
+              "database": "re",
+              "datasource": {
+                "type": "grafana-azure-data-explorer-datasource",
+                "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+              },
+              "expression": {
+                "groupBy": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "reduce": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "where": {
+                  "expressions": [],
+                  "type": "and"
+                }
+              },
+              "pluginVersion": "7.2.10",
+              "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO == $iss\n| where ID_DOMINIO in ($ente_creditore)\n| where PSP in ($PSP)\n| summarize TOTALE=count() by PSP\n| join kind=inner PSP on $left.PSP == $right.ID_PSP\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), ID_PSP, RAGIONE_SOCIALE)\n| project TOTALE, RAGIONE_SOCIALE",
+              "querySource": "raw",
+              "queryType": "KQL",
+              "rawMode": true,
+              "refId": "A",
+              "resultFormat": "table"
+            }
+          ],
+          "title": "Attivazione per ID Soggetto Servizio - $iss",
+          "type": "piechart"
+        },
+        {
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "description": "Mostra il numero di demandPaymentNotice relative al servizio $iss verso l'ente $ente_creditore per ogni giornata",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": true,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "demandPaymentNotice count",
+                "axisPlacement": "auto",
+                "fillOpacity": 80,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "lineWidth": 3,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "fieldMinMax": false,
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": 0
+                  }
+                ]
+              },
+              "unit": "short"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "INSERTED_TIMESTAMP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.gradientMode",
+                    "value": "none"
+                  },
+                  {
+                    "id": "custom.axisLabel",
+                    "value": "Giornata di Pagamento"
+                  },
+                  {
+                    "id": "displayName",
+                    "value": "Giornata di Pagamento"
+                  }
+                ]
+              }
+            ]
+          },
+          "gridPos": {
+            "h": 16,
+            "w": 16,
+            "x": 8,
+            "y": 25
+          },
+          "id": 8,
+          "options": {
+            "barRadius": 0.2,
+            "barWidth": 0.9,
+            "fullHighlight": false,
+            "groupWidth": 0.7,
+            "legend": {
+              "calcs": [
+                "sum",
+                "mean"
+              ],
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "sortBy": "Total",
+              "sortDesc": true
+            },
+            "orientation": "auto",
+            "showValue": "auto",
+            "stacking": "none",
+            "tooltip": {
+              "hideZeros": false,
+              "mode": "single",
+              "sort": "none"
+            },
+            "xTickLabelRotation": 0,
+            "xTickLabelSpacing": 200
+          },
+          "pluginVersion": "12.4.13",
+          "repeatDirection": "v",
+          "targets": [
+            {
+              "OpenAI": false,
+              "database": "re",
+              "datasource": {
+                "type": "grafana-azure-data-explorer-datasource",
+                "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+              },
+              "expression": {
+                "groupBy": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "reduce": {
+                  "expressions": [],
+                  "type": "and"
+                },
+                "where": {
+                  "expressions": [],
+                  "type": "and"
+                }
+              },
+              "pluginVersion": "7.2.10",
+              "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO == $iss\n| where ID_DOMINIO in ($ente_creditore)\n| where PSP in ($PSP)\n| top-nested of INSERTED_TIMESTAMP = bin(INSERTED_TIMESTAMP, 1d) by Ignore = max(1),\n  top-nested 5 of PSP by Conteggio = count()\n| project-away Ignore\n| make-series Conteggio = sum(Conteggio) default = 0 on INSERTED_TIMESTAMP from start to end step 1d by PSP\n| join kind=inner PSP on $left.PSP == $right.ID_PSP\n| project INSERTED_TIMESTAMP, Conteggio, RAGIONE_SOCIALE\n| mv-expand INSERTED_TIMESTAMP to typeof(datetime), Conteggio to typeof(long)\n| extend INSERTED_TIMESTAMP = datetime_local_to_utc(INSERTED_TIMESTAMP,\"Europe/Rome\")\n| sort by INSERTED_TIMESTAMP asc\n",
+              "querySource": "raw",
+              "queryType": "KQL",
+              "rawMode": true,
+              "refId": "A",
+              "resultFormat": "time_series"
+            }
+          ],
+          "title": "Andamento demandPaymentNotice $iss su $ente_creditore",
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "valueLabel": "RAGIONE_SOCIALE"
+              }
+            }
+          ],
+          "type": "barchart"
+        }
+      ],
+      "repeat": "iss",
+      "title": "Servizio: $iss",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-azure-data-explorer-datasource",
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "description": "Il numero di transazioni è limitato a 1000 per questioni di performance",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 19,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "id": 6,
+      "interval": "1m",
+      "options": {
+        "cellHeight": "sm",
+        "enablePagination": true,
+        "showHeader": true
+      },
+      "pluginVersion": "12.4.13",
+      "repeat": "iss",
+      "repeatDirection": "h",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO in ($iss)\n| where ID_DOMINIO in ($ente_creditore)\n| where PSP in ($PSP)\n| take 100\n| project INSERTED_TIMESTAMP, NAV, ID_DOMINIO, IUV, CREDITOR_REFERENCE_ID, ID_SOGGETTO_SERVIZIO, PSP, INTERMEDIARIO_PSP, CANALE, INTERMEDIARIO_PA, STAZIONE",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Dettaglio transazioni per ID_SOGGETTO_SERVIZIO: $iss",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "allValue": "",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| distinct ID_SOGGETTO_SERVIZIO\n| join kind=inner _static_maps on ID_SOGGETTO_SERVIZIO\n| extend v = strcat(ID_SOGGETTO_SERVIZIO, \"|\", DESCRIZIONE_SERVIZIO)\n| sort by v\n| project v",
+        "description": "Lista degli ID Soggetto Servizio trovati",
+        "includeAll": true,
+        "label": "ID Soggetto Servizio",
+        "multi": true,
+        "name": "iss",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| distinct ID_SOGGETTO_SERVIZIO\n| join kind=inner _static_maps on ID_SOGGETTO_SERVIZIO\n| extend v = strcat(ID_SOGGETTO_SERVIZIO, \"|\", DESCRIZIONE_SERVIZIO)\n| sort by v\n| project v",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "/(?<value>.*)\\|(?<text>.*)/",
+        "regexApplyTo": "value",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| distinct ID_DOMINIO\n| join kind=inner PA on ID_DOMINIO\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), DESCRIZIONE, RAGIONE_SOCIALE)\n| project ID_DOMINIO, RAGIONE_SOCIALE\n| extend v = strcat(ID_DOMINIO, \"|\", RAGIONE_SOCIALE)\n| project v",
+        "description": "Enti creditori trovati nell'arco di tempo selezionato",
+        "includeAll": true,
+        "label": "Ente Creditore",
+        "multi": true,
+        "name": "ente_creditore",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| distinct ID_DOMINIO\n| join kind=inner PA on ID_DOMINIO\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), DESCRIZIONE, RAGIONE_SOCIALE)\n| project ID_DOMINIO, RAGIONE_SOCIALE\n| extend v = strcat(ID_DOMINIO, \"|\", RAGIONE_SOCIALE)\n| project v",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "/(?<value>.*)\\|(?<text>.*)/",
+        "regexApplyTo": "value",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "(SATYLUL1) Satispay Europe SA",
+          "value": "SATYLUL1"
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO in ($iss)\n| where ID_DOMINIO in ($ente_creditore)\n| distinct PSP\n| join kind=inner PSP on $left.PSP == $right.ID_PSP\n| project PSP, RAGIONE_SOCIALE\n| extend v = strcat(PSP, \"|(\", PSP, \") \", RAGIONE_SOCIALE)\n| project v",
+        "description": "Seleziona il PSP che ha effettuato la demand nell'arco di tempo selezionato",
+        "includeAll": true,
+        "label": "PSP ",
+        "name": "PSP",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let start=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet end=datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet _static_maps = datatable(\n   ID_SOGGETTO_SERVIZIO:string, DESCRIZIONE_SERVIZIO:string)\n   [\n     \"00003\", \"PASSAPORTO\",\n     \"00004\", \"BOLLO\"\n   ];\nNORMALIZE_REQ_DEMAND_PAYMENT_NOTICE\n| where INSERTED_TIMESTAMP between (start .. end)\n| where ID_SOGGETTO_SERVIZIO in ($iss)\n| where ID_DOMINIO in ($ente_creditore)\n| distinct PSP\n| join kind=inner PSP on $left.PSP == $right.ID_PSP\n| project PSP, RAGIONE_SOCIALE\n| extend v = strcat(PSP, \"|(\", PSP, \") \", RAGIONE_SOCIALE)\n| project v",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "/(?<value>.*)\\|(?<text>.*)/",
+        "regexApplyTo": "value",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now/M",
+    "to": "now/M"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Monitoraggio demandPaymentNotice",
+  "uid": "si6fnjd",
+  "version": 54,
+  "weekStart": ""
+}
