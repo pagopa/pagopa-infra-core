@@ -689,7 +689,7 @@
   {
     "apiName" : "checkPosition",
     "appName" : "nodo",
-    "url" : "https://${appgw_public_ip}/nodo-ndp/nodo-per-pm/v1/checkPosition",
+    "url" : "https://${appgw_public_ip}/technical-support/ndp/api/nodod/v1/checkPosition",
     "type" : "pagoPa",
     "checkCertificate" : true,
     "method" : "POST",
@@ -700,7 +700,8 @@
     "headers": {
       "Ocp-Apim-Subscription-Key": "${ndp_pagopa_subscription_key}",
       "Content-Type": "application/json",
-      "Host": "${api_dot_env_name}.platform.pagopa.it"
+      "Host": "${api_dot_env_name}.platform.pagopa.it",
+      "X-Ndp-Target": "ndp001${env_name}"
     },
     "tags" : {
       "description" : "pagopa nodo ${env_name} check position"
@@ -935,7 +936,7 @@
   {
     "apiName" : "verifyPaymentNoticeOnPartner",
     "appName" : "nodo",
-    "url" : "https://${appgw_public_ip}/nodo-ndp/node-for-psp/v1",
+    "url" : "https://${appgw_public_ip}/technical-support/ndp/api/nodod/v1/verifyPaymentNotice",
     "type" : "pagoPa",
     "checkCertificate" : true,
     "method" : "POST",
@@ -955,7 +956,8 @@
       "Ocp-Apim-Subscription-Key": "${ndp_pagopa_subscription_key}",
       "SOAPAction": "verifyPaymentNotice",
       "Content-Type": "application/xml",
-      "Host": "${api_dot_env_name}.platform.pagopa.it"
+      "Host": "${api_dot_env_name}.platform.pagopa.it",
+      "X-Ndp-Target": "ndp001${env_name}"
     },
     "tags" : {
       "description" : "pagopa nodo ${env_name} verify payment notice using partner's service"
