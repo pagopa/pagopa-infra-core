@@ -53,6 +53,26 @@
         "team": "infra"
       },
       {
+        "name": "[NDP] internal switch ore 9",
+        "cron": "0 0 9 2-4,9-11 * 1-5",
+        "runbook": "ndp/ndp-internal-switch.sh",
+        "run_args": "input_09.json",
+        "worker_pool": "generic",
+        "enabled": false,
+        "oncall": true,
+        "team": "infra"
+      },
+      {
+        "name": "[NDP] internal switch ore 17",
+        "cron": "0 0 17 2-4,9-11 * 1-5",
+        "runbook": "ndp/ndp-internal-switch.sh",
+        "run_args": "input_17.json",
+        "worker_pool": "generic",
+        "enabled": false,
+        "oncall": true,
+        "team": "infra"
+      },
+      {
         "name": "[NDP] Daily check of NDP cache alignment and freshness",
         "cron": "0 30 0 * * *",
         "runbook": "ndp/ndp-cache-alignment-and-freshness-check.py",
