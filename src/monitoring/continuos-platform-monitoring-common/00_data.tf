@@ -35,3 +35,13 @@ data "azurerm_private_dns_zone" "internal_platform" {
   name                = local.internal_dns_zone_name
   resource_group_name = local.internal_dns_zone_rg
 }
+
+# -----------------------------------------------------------------------------
+# Icinga subnet NSG sources (03_network.tf)
+# -----------------------------------------------------------------------------
+# subnet of the tools CAE running the synthetic monitoring job
+data "azurerm_subnet" "tools_cae" {
+  name                 = "${local.product}-tools-cae-subnet"
+  virtual_network_name = local.vnet_core_name
+  resource_group_name  = local.vnet_core_rg
+}
