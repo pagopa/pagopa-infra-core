@@ -36,6 +36,7 @@ parameters:
 steps:
   - checkout: self
     workspaceRepo: true
+  - template: templates/terraform-setup/template.yaml@terraform
   - template: templates/azure-kubeconfig-generator/template.yaml@terraform
     parameters:
       AZURE_SERVICE_CONNECTION_NAME: ${{ parameters.SERVICE_CONNECTION }}
