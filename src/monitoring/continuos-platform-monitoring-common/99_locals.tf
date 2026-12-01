@@ -38,6 +38,11 @@ locals {
   vnet_tools_name = "${local.product}-${local.location_short}-spoke-tools-vnet"
   vnet_tools_rg   = "${local.product}-${local.location_short}-network-hub-spoke-rg"
 
+  # core WEU vnet: tools CAE subnet (synthetic monitoring job)
+  vnet_core_name           = "${local.product}-vnet"
+  vnet_core_rg             = "${local.product}-vnet-rg"
+  vpn_client_address_space = "172.16.1.0/24"
+
   # private DNS zone internal.<env>.platform.pagopa.it (internal.platform.pagopa.it in prod)
   internal_dns_zone_name = var.env_short != "p" ? "internal.${var.env}.platform.pagopa.it" : "internal.platform.pagopa.it"
   internal_dns_zone_rg   = "${local.product}-vnet-rg"

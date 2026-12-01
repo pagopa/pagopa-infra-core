@@ -9,6 +9,19 @@ module "vm_icinga_subnet" {
   resource_group_name  = local.vnet_tools_rg
   virtual_network_name = local.vnet_tools_name
 
+  # inbound: only 443 (reverse proxy for Icinga Web, API and BP API) from the
+  # synthetic CAE and the VPN, plus 22 in dev only; everything else is denied.
+  # Outbound unrestricted
+  custom_nsg_configuration = {
+    source_address_prefixes = concat(
+      data.azurerm_subnet.tools_cae.address_prefixes,
+      [local.vpn_client_address_space],
+    )
+    source_address_prefixes_name = "SyntheticAndVpn"
+    target_ports                 = var.env_short == "d" ? ["443", "22"] : ["443"]
+    protocol                     = "Tcp"
+  }
+
   tags = module.tag_config.tags
 }
 
