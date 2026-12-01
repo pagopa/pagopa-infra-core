@@ -665,9 +665,9 @@ module "app_gw" {
   # metrics docs
   # https://docs.microsoft.com/en-us/azure/azure-monitor/essentials/metrics-supported#microsoftnetworkapplicationgateways
   monitor_metric_alert_criteria = {
-
-    compute_units_usage_critical = {
-      description   = "${module.app_gw_integration.name} Critical compute units usage, probably an high traffic peak"
+    # https://learn.microsoft.com/en-us/azure/application-gateway/high-traffic-support#alert-if-capacity-unit-utilization-crosses-75-of-peak-usage
+    capacity_units_usage_critical = {
+      description   = "${module.app_gw.name} Capacity units close to the autoscaling ceiling (80% of max capacity), probably an high traffic peak"
       frequency     = "PT5M"
       window_size   = "PT5M"
       severity      = 1
@@ -676,15 +676,16 @@ module "app_gw" {
       criteria = [
         {
           aggregation = "Average"
-          metric_name = "ComputeUnits"
+          metric_name = "CapacityUnits"
           operator    = "GreaterThanOrEqual"
-          threshold   = floor(var.app_gateway_max_capacity * 90 / 100)
+          threshold   = floor(var.app_gateway_max_capacity * 10 * 80 / 100) # 80% of autoscaling ceiling: max instances * ~10 CU/instance
           dimension   = []
         }
       ]
       dynamic_criteria = []
     }
 
+    # https://learn.microsoft.com/en-us/azure/application-gateway/high-traffic-support#alert-if-compute-unit-utilization-crosses-75-of-average-usage
     compute_units_usage = {
       description   = "${module.app_gw.name} Abnormal compute units usage, probably an high traffic peak"
       frequency     = "PT5M"
