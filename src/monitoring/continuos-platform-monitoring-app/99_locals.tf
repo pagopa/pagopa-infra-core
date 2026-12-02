@@ -201,8 +201,10 @@ locals {
             }
           }
         }
-        # Table: stesso gateway e stesso host check del NoSQL, senza servizi
-        # (i ruoli data-plane NoSQL non valgono per le API Table)
+        # Table: stesso gateway e stesso host check del NoSQL. GET /Tables
+        # sull'endpoint Table con un token Entra della managed identity
+        # (cosmos_table, common), che ha solo readMetadata sull'account (ruolo
+        # data-plane Table, 03_cosmos_rbac.tf)
         EnableTable = {
           address_format = "%s.documents.azure.com"
           bp_type        = "Cosmos Table"
@@ -212,6 +214,15 @@ locals {
             http_sni    = "true"
             http_uri    = "/"
             http_expect = "401"
+          }
+          services = {
+            "table" = {
+              check_command = "cosmos_table"
+              vars = {
+                cosmos_table_warning  = "500"
+                cosmos_table_critical = "2000"
+              }
+            }
           }
         }
         # host UP se l'endpoint Mongo (wire protocol su TLS) completa

@@ -423,6 +423,7 @@ EOF
 #   read-only key of the account, read from ARM with the managed identity of the
 #   VM (Cosmos DB Account Reader Role, 05_vm.tf)
 # - for NoSQL: GET /dbs with an Entra ID token of the same identity
+# - for Table: GET /Tables with an Entra ID token of the same identity
 # -----------------------------------------------------------------------------
 # pymongo: virtualenv /opt/icinga-plugins/venv of the image (resources/packer/script-custom.sh)
 
@@ -446,11 +447,14 @@ object CheckCommand "cosmos_mongo" {
   vars.cosmos_mongo_critical = 2000
 }
 
+// check_cosmos_rest (resources/plugins): one plugin for the REST APIs, -a
+// selects the API
 // Cosmos DB for NoSQL: GET /dbs on the gateway with an Entra ID token of the
 // managed identity (readMetadata only, data-plane role created by Terraform, app)
 object CheckCommand "cosmos_nosql" {
-  command = [ "/usr/local/lib/nagios/plugins/check_cosmos_nosql" ]
+  command = [ "/usr/local/lib/nagios/plugins/check_cosmos_rest" ]
   arguments = {
+    "-a" = { value = "nosql", order = -1 }
     "-H" = { value = "\$address\$", required = true }
     "-m" = { value = "\$cosmos_msi_client_id\$", required = true }
     "-w" = "\$cosmos_nosql_warning\$"
@@ -459,6 +463,23 @@ object CheckCommand "cosmos_nosql" {
   vars.cosmos_msi_client_id = "${TLS_MSI_CLIENT_ID}"
   vars.cosmos_nosql_warning = 500
   vars.cosmos_nosql_critical = 2000
+}
+
+// Cosmos DB for Table: GET /Tables on the Table endpoint of the account with an
+// Entra ID token of the managed identity (readMetadata only, data-plane Table
+// role created by Terraform, app). The address is the documents.azure.com host
+object CheckCommand "cosmos_table" {
+  command = [ "/usr/local/lib/nagios/plugins/check_cosmos_rest" ]
+  arguments = {
+    "-a" = { value = "table", order = -1 }
+    "-H" = { value = "\$address\$", required = true }
+    "-m" = { value = "\$cosmos_msi_client_id\$", required = true }
+    "-w" = "\$cosmos_table_warning\$"
+    "-c" = "\$cosmos_table_critical\$"
+  }
+  vars.cosmos_msi_client_id = "${TLS_MSI_CLIENT_ID}"
+  vars.cosmos_table_warning = 500
+  vars.cosmos_table_critical = 2000
 }
 EOF
 
