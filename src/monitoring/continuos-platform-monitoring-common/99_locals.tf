@@ -34,6 +34,9 @@ locals {
   icinga_vm_size = var.env_short != "p" ? "Standard_B2s_v2" : "Standard_D2as_v5"
   # LUN of the Icinga data disk (06_disk.tf): /dev/disk/azure/scsi1/lun0 on the VM
   icinga_data_disk_lun = 0
+  # mount point of the Icinga data disk, same as DATA_MOUNT in
+  # resources/configure/icinga-configure.sh and icinga-data-release.sh
+  icinga_data_mount = "/var/lib/icinga-data"
 
   vnet_tools_name = "${local.product}-${local.location_short}-spoke-tools-vnet"
   vnet_tools_rg   = "${local.product}-${local.location_short}-network-hub-spoke-rg"

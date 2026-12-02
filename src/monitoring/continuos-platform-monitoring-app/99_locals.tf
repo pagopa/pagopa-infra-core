@@ -150,8 +150,11 @@ locals {
       name                = "[^.]+"
       host_command        = "tcp"
       host_vars = {
-        tcp_port = "6380"
-        tcp_ssl  = "true"
+        tcp_port   = "6380"
+        tcp_ssl    = "true"
+        tcp_send   = "PING\r\n"
+        tcp_expect = "-NOAUTH"
+        tcp_quit   = "QUIT\r\n"
       }
     }
     # Azure Managed Redis: il database risponde in TLS sulla 10000
