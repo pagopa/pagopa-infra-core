@@ -82,5 +82,5 @@ def put_block(bp: str, target: str, body: BlocksRequest) -> Response:
         # details only in the log, never in the response
         raise HTTPException(status_code=500, detail="internal error")
     # bp and target are validated here
-    logger.info("bp=%s target=%s result=200 blocks=%d", bp, target, len(body.blocks))
+    logger.info("bp=%s target=%s result=200 blocks=%d", for_log(bp), for_log(target), len(body.blocks))
     return Response(status_code=200)
