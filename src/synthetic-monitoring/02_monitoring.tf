@@ -16,8 +16,7 @@ module "monitoring_function" {
   application_insights_action_group_ids = var.env_short == "p" ? [data.azurerm_monitor_action_group.infra_opsgenie[0].id] : [data.azurerm_monitor_action_group.slack.id]
 
   docker_settings = {
-    #image_tag = "v1.11.2@sha256:a0d9821489aef256345d558915319d5aa911dd7e648a1f4c826c001eaf9a80fe"
-    image_tag = "beta-icinga-integration@sha256:8cba436b06a657b1424142168494cf71670725375ff0f30594a5b5706a1ace7a"
+    image_tag = "v1.12.0@sha256:7141ae7901ce47a3decd2aac3ad705a16b2dfbfc7f2cd8f3aefcaa5b6309b95b"
   }
 
   job_settings = {
