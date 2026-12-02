@@ -616,7 +616,7 @@
   {
     "apiName" : "checkPosition",
     "appName" : "nodo",
-    "url" : "https://${api_dot_env_name}.platform.pagopa.it/nodo/nodo-per-pm/v1/checkPosition",
+    "url" : "https://${api_dot_env_name}.platform.pagopa.it/nodo-auth/node-for-ecommerce/v1/checkPosition",
     "type" : "apim",
     "checkCertificate" : true,
     "method" : "POST",
@@ -625,7 +625,8 @@
     "expectedBody": {"outcome":"OK"},
     "bodyCompareStrategy": "contains",
     "headers": {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "Ocp-Apim-Subscription-Key": "${ndp_ecommerce_subscription_key}"
     },
     "tags" : {
       "description" : "pagopa nodo ${env_name} check position"
