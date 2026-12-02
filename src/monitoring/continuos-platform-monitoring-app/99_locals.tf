@@ -143,6 +143,28 @@ locals {
         }
       }
     }
+    # Azure Cache for Redis: solo TLS sulla 6380
+    "Microsoft.Cache/Redis" = {
+      resource_properties = "properties.hostName"
+      bp_type             = "Redis"
+      name                = "[^.]+"
+      host_command        = "tcp"
+      host_vars = {
+        tcp_port = "6380"
+        tcp_ssl  = "true"
+      }
+    }
+    # Azure Managed Redis: il database risponde in TLS sulla 10000
+    "Microsoft.Cache/redisEnterprise" = {
+      resource_properties = "properties.hostName"
+      bp_type             = "Managed Redis"
+      name                = "[^.]+"
+      host_command        = "tcp"
+      host_vars = {
+        tcp_port = "10000"
+        tcp_ssl  = "true"
+      }
+    }
     # Cosmos DB: NoSQL e for MongoDB (RU) hanno lo stesso tipo, cambia il kind
     # (GlobalDocumentDB / MongoDB); Table ha kind GlobalDocumentDB e capability
     # EnableTable. L'endpoint non è tra le proprietà: l'address si costruisce
