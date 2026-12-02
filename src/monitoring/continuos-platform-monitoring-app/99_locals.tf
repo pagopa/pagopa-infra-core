@@ -143,6 +143,31 @@ locals {
         }
       }
     }
+    # Azure Cache for Redis: solo TLS sulla 6380
+    "Microsoft.Cache/Redis" = {
+      resource_properties = "properties.hostName"
+      bp_type             = "Redis"
+      name                = "[^.]+"
+      host_command        = "tcp"
+      host_vars = {
+        tcp_port   = "6380"
+        tcp_ssl    = "true"
+        tcp_send   = "PING\r\n"
+        tcp_expect = "-NOAUTH"
+        tcp_quit   = "QUIT\r\n"
+      }
+    }
+    # Azure Managed Redis: il database risponde in TLS sulla 10000
+    "Microsoft.Cache/redisEnterprise" = {
+      resource_properties = "properties.hostName"
+      bp_type             = "Managed Redis"
+      name                = "[^.]+"
+      host_command        = "tcp"
+      host_vars = {
+        tcp_port = "10000"
+        tcp_ssl  = "true"
+      }
+    }
     # Cosmos DB: NoSQL e for MongoDB (RU) hanno lo stesso tipo, cambia il kind
     # (GlobalDocumentDB / MongoDB); Table ha kind GlobalDocumentDB e capability
     # EnableTable. L'endpoint non è tra le proprietà: l'address si costruisce
@@ -176,8 +201,10 @@ locals {
             }
           }
         }
-        # Table: stesso gateway e stesso host check del NoSQL, senza servizi
-        # (i ruoli data-plane NoSQL non valgono per le API Table)
+        # Table: stesso gateway e stesso host check del NoSQL. GET /Tables
+        # sull'endpoint Table con un token Entra della managed identity
+        # (cosmos_table, common), che ha solo readMetadata sull'account (ruolo
+        # data-plane Table, 03_cosmos_rbac.tf)
         EnableTable = {
           address_format = "%s.documents.azure.com"
           bp_type        = "Cosmos Table"
@@ -187,6 +214,15 @@ locals {
             http_sni    = "true"
             http_uri    = "/"
             http_expect = "401"
+          }
+          services = {
+            "table" = {
+              check_command = "cosmos_table"
+              vars = {
+                cosmos_table_warning  = "500"
+                cosmos_table_critical = "2000"
+              }
+            }
           }
         }
         # host UP se l'endpoint Mongo (wire protocol su TLS) completa
