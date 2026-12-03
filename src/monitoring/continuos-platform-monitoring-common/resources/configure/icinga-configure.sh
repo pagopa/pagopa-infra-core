@@ -854,13 +854,13 @@ icingacli x509 import --file /etc/ssl/certs/ca-certificates.crt
 icingacli director migration run --verbose
 icingacli director kickstart run
 
+systemctl enable icinga-director
+systemctl restart icinga-director
+
 # deploys the pending changes (all of them at the first run); skipped when the
 # configuration checksum matches the last deployment. --wait fails the run if
 # Icinga 2 doesn't activate the configuration
 icingacli director config deploy --wait 60
-
-systemctl enable icinga-director
-systemctl restart icinga-director
 
 # -----------------------------------------------------------------------------
 # TLS certificate of Icinga Web, synced from domain_kv by icinga-tls-sync
