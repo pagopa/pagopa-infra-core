@@ -63,6 +63,14 @@ sudo apt-get install -y packer
 
 check_command "packer"
 
+### Maven
+MAVEN_VERSION="${MAVEN_VERSION:-3.9.9}"
+wget "https://downloads.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz" && \
+tar -zxvf "apache-maven-${MAVEN_VERSION}-bin.tar.gz" -C /opt && \
+ln -s "/opt/apache-maven-${MAVEN_VERSION}/bin/mvn" /usr/bin/mvn
+
+check_command "mvn"
+
 ### TEMPORAL
 TEMPORAL_VERSION="${TEMPORAL_VERSION:-1.1.2}"
 wget "https://github.com/temporalio/cli/releases/download/v${TEMPORAL_VERSION}/temporal_cli_${TEMPORAL_VERSION}_linux_amd64.tar.gz" && \
@@ -105,11 +113,25 @@ check_command "npm"
 echo "Node.js version: $(node --version)"
 echo "npm version: $(npm --version)"
 
+### YARN
+npm install -g yarn
+
+check_command "yarn"
+
+echo "Yarn version: $(yarn --version)"
+
 ### prepare machine for k6 large load test
-sysctl -w net.ipv4.ip_local_port_range="1024 65535"
-sysctl -w net.ipv4.tcp_tw_reuse=1
-sysctl -w net.ipv4.tcp_timestamps=1
-ulimit -n 250000
+cat <<'EOF' > /etc/sysctl.d/99-agent.conf
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
+net.ipv4.tcp_timestamps = 1
+EOF
+sysctl -p /etc/sysctl.d/99-agent.conf
+
+cat <<'EOF' > /etc/security/limits.d/99-agent.conf
+*    soft nofile 250000
+*    hard nofile 250000
+EOF
 
 # Configure a shared system-wide directory for Azure CLI extensions so all users,
 # including the AzDevOps agent service, can discover and run installed plugins.
@@ -127,3 +149,14 @@ chmod -R 755 /opt/az/cliextensions
 
 # Verify installation output in Packer build logs
 az extension show --name rdbms-connect --query "{Name:name, Version:version}" --output table
+
+### Cleanup build artifacts to keep the resulting image/VM small
+rm -f "sops_${SOPS_VERSION}_amd64.deb" \
+      "velero-${VELERO_VERSION}-linux-amd64.tar.gz" \
+      "temporal_cli_${TEMPORAL_VERSION}_linux_amd64.tar.gz" \
+      "apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+rm -rf "velero-${VELERO_VERSION}-linux-amd64" \
+       "temporal_cli_${TEMPORAL_VERSION}_linux_amd64"
+
+apt-get clean
+rm -rf /var/lib/apt/lists/*
