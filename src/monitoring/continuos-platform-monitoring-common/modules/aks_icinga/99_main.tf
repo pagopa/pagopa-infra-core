@@ -82,7 +82,8 @@ resource "kubernetes_cluster_role_binding_v1" "icinga_health" {
 # Icinga, https://icinga.com/docs/icinga-for-kubernetes/). Least privilege al
 # posto di "*": esclusi secrets (il demone ne salva solo i metadati) e pods/log
 # (i log dei container finirebbero nel DB della VM); le relative sync restano
-# ferme e loggano l'errore, il resto funziona
+# ferme e loggano l'errore, il resto funziona. Gli ingresses servono anche a
+# check_k8s_ingress_cert (VM Icinga), che li legge dall'API server
 resource "kubernetes_cluster_role_v1" "icinga_read" {
   metadata {
     name = "icinga-read"

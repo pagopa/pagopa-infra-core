@@ -464,11 +464,13 @@ locals {
   }
 
   # check per namespace => check command, tutti nel nodo del namespace del
-  # Business Process: "namespace" (stato dei workload, check_k8s_namespace) e
-  # "hpa" (HPA al maxReplicas o senza metriche, check_k8s_hpa)
+  # Business Process: "namespace" (stato dei workload, check_k8s_namespace),
+  # "hpa" (HPA al maxReplicas o senza metriche, check_k8s_hpa) e "certificate"
+  # (certificati TLS serviti per gli Ingress, check_k8s_ingress_cert)
   aks_namespace_checks = {
-    namespace = "k8s_namespace"
-    hpa       = "k8s_hpa"
+    namespace   = "k8s_namespace"
+    hpa         = "k8s_hpa"
+    certificate = "k8s_ingress_cert"
   }
 
   # "<cluster>-<check>-<ns>" => servizio "<check>-<ns>" sull'host Icinga del

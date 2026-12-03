@@ -428,6 +428,22 @@ object CheckCommand "k8s_hpa" {
   }
   vars.k8s_hpa_warning = 30
 }
+
+// TLS certificates served for the Ingresses of a namespace (check_k8s_ingress_cert):
+// days to expiry, WARNING/CRITICAL at k8s_ingress_cert_warning/_critical days or
+// less, CRITICAL when not valid or unreachable. Ingresses read from the API server
+// with the kubeconfig in /etc/icinga2/kubernetes
+object CheckCommand "k8s_ingress_cert" {
+  command = [ "/usr/local/lib/nagios/plugins/check_k8s_ingress_cert" ]
+  arguments = {
+    "-c" = { value = "$k8s_cluster$", required = true }
+    "-n" = { value = "$k8s_namespace$", required = true }
+    "-w" = "$k8s_ingress_cert_warning$"
+    "-C" = "$k8s_ingress_cert_critical$"
+  }
+  vars.k8s_ingress_cert_warning = 30
+  vars.k8s_ingress_cert_critical = 15
+}
 EOF
 
 # -----------------------------------------------------------------------------
@@ -616,7 +632,7 @@ for entry in $AKS_CLUSTERS; do
   var="AKS_KUBECONFIG_${key^^}"
 
   base64 -d <<<"${!var}" | write_file root:icinga-kubernetes 0640 "/etc/icinga-kubernetes/${name}.kubeconfig"
-  # same kubeconfig for the plugins (check_k8s_hpa), readable by the check user
+  # same kubeconfig for the plugins (check_k8s_hpa, check_k8s_ingress_cert), readable by the check user
   base64 -d <<<"${!var}" | write_file root:nagios 0640 "/etc/icinga2/kubernetes/${name}.kubeconfig"
   write_file root:icinga-kubernetes 0640 "/etc/icinga-kubernetes/${name}.env" <<EOF
 KUBECONFIG=/etc/icinga-kubernetes/${name}.kubeconfig
