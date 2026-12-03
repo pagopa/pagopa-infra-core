@@ -1,0 +1,1026 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "grafana-azure-data-explorer-datasource",
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true,
+            "footer": {
+              "reducers": [
+                "count"
+              ]
+            },
+            "inspect": false,
+            "tooltip": {
+              "placement": "auto"
+            },
+            "wrapText": false
+          },
+          "links": [
+            {
+              "title": "details",
+              "url": "/d/${__dashboard.uid}﻿﻿﻿?﻿﻿﻿${__url_time_range}﻿﻿﻿﻿&﻿${intermediari_pa:queryparam}﻿&﻿${id_stazione:queryparam}﻿&var-ec_details=${__data.fields.ID_DOMINIO}"
+            }
+          ],
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ID_DOMINIO"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 144
+              },
+              {
+                "id": "displayName",
+                "value": "Codice Fiscale Ente"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RAGIONE_SOCIALE_DOMINIO"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Ragione Sociale"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Codice Fiscale Ente"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 13,
+        "w": 10,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "cellHeight": "sm",
+        "enablePagination": true,
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "datasource": {
+            "type": "grafana-azure-data-explorer-datasource",
+            "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+          },
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| where ID_STAZIONE == \"$id_stazione\"\n| extend RAGIONE_SOCIALE_DOMINIO=case(isempty(RAGIONE_SOCIALE_DOMINIO), DESCRIZIONE_DOMINIO, RAGIONE_SOCIALE_DOMINIO)\n| sort by RAGIONE_SOCIALE_DOMINIO asc\n| project ID_DOMINIO, RAGIONE_SOCIALE_DOMINIO",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Lista enti intermediati su ${id_stazione}",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Campo"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "ACA": {
+                        "index": 8,
+                        "text": "Abilitato su ACA"
+                      },
+                      "BROADCAST": {
+                        "index": 7,
+                        "text": "Stazione di Broadcast"
+                      },
+                      "DESCRIZIONE_INTERMEDIARIO": {
+                        "index": 1,
+                        "text": "Ragione Sociale PT / Intermediario"
+                      },
+                      "ID_DOMINIO": {
+                        "index": 2,
+                        "text": "Codice Fiscale Ente Intermediato"
+                      },
+                      "ID_INTERMEDIARIO_PA": {
+                        "index": 0,
+                        "text": "Codice Fiscale PT / Intermediario"
+                      },
+                      "RAGIONE_SOCIALE_DOMINIO": {
+                        "index": 3,
+                        "text": "Ragione Sociale Ente Intermediato"
+                      },
+                      "SEGREGAZIONE": {
+                        "index": 6,
+                        "text": "Codice di Segregazione"
+                      },
+                      "STANDIN": {
+                        "index": 9,
+                        "text": "Abilitato su Standin"
+                      },
+                      "VERSIONE": {
+                        "index": 4,
+                        "text": "Versione Stazione"
+                      },
+                      "VERSIONE_PRIMITIVE": {
+                        "index": 5,
+                        "text": "Versione Primitive in Uso"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 13,
+        "w": 6,
+        "x": 10,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "cellHeight": "sm",
+        "enablePagination": false,
+        "showHeader": true
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| where ID_STAZIONE == \"$id_stazione\"\n| where ID_DOMINIO == \"$ec_details\"\n| extend AUX_DIGIT=case(isempty(AUX_DIGIT), \"3\", tostring(AUX_DIGIT))\n| project \"Valore\", ID_INTERMEDIARIO_PA, DESCRIZIONE_INTERMEDIARIO, ID_DOMINIO, RAGIONE_SOCIALE_DOMINIO, AUX_DIGIT, SEGREGAZIONE, BROADCAST, ACA, STANDIN, VERSIONE, VERSIONE_PRIMITIVE",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Dettaglio Intermediazione",
+      "transformations": [
+        {
+          "id": "transpose",
+          "options": {
+            "firstFieldName": "Campo",
+            "restFieldsName": ""
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Campo"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "PAGAMENTO_SPONTANEO_ENABLED": {
+                        "index": 7,
+                        "text": "Abilitazione Pagamento Spontaneo"
+                      },
+                      "PROXY_ENABLE": {
+                        "index": 4,
+                        "text": "Proxy Abilitato"
+                      },
+                      "PROXY_ENDPOINT": {
+                        "index": 5,
+                        "text": "Endpoint Proxy"
+                      },
+                      "QUARTO_MODELLO_ENABLED": {
+                        "index": 6,
+                        "text": "Abilitazione Quarto Modello"
+                      },
+                      "REDIRECT_ENDPOINT": {
+                        "index": 3,
+                        "text": "Endpoint per Redirect"
+                      },
+                      "TRAFFICO_TARGET": {
+                        "index": 1,
+                        "text": "Endpoint Traffico Target"
+                      },
+                      "TRAFFICO_TARGET_POF": {
+                        "index": 2,
+                        "text": "Endpoint Traffico Target POF"
+                      },
+                      "TRAFFICO_USCITA": {
+                        "index": 0,
+                        "text": "Endpoint Traffico in Uscita"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 264
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 13,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "cellHeight": "sm",
+        "enablePagination": false,
+        "showHeader": true,
+        "sortBy": []
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| where ID_STAZIONE == \"$id_stazione\"\n| where ID_DOMINIO == \"$ec_details\"\n| extend TRAFFICO_USCITA=strcat(\"https://\", IP, case(PORTA==443,\"\", tostring(PORTA)))\n| extend TRAFFICO_TARGET=strcat(\"https://\", TARGET_HOST, case(TARGET_PORT==443,\"\", tostring(TARGET_PORT)),TARGET_PATH)\n| extend TRAFFICO_TARGET_POF=strcat(\"https://\", TARGET_HOST_POF, case(TARGET_PORT_POF==443,\"\", tostring(TARGET_PORT_POF)),TARGET_PATH_POF)\n| extend REDIRECT_ENDPOINT=strcat(\"https://\", REDIRECT_IP, case(REDIRECT_PORT==443,\"\", tostring(REDIRECT_PORT)),REDIRECT_PATH)\n| extend PROXY_ENDPOINT=strcat(PROXY_HOST, \":\", PROXY_PORT)\n| extend PROXY_ENABLE=case(PROXY_ENABLED==\"Y\", true, false)\n| extend QUARTO_MODELLO_ENABLED=case(QUARTO_MODELLO==\"Y\", true, false)\n| extend PAGAMENTO_SPONTANEO_ENABLED=case(PAGAMENTO_SPONTANEO==\"Y\", true, false)\n| project \"Valore\", TRAFFICO_USCITA, TRAFFICO_TARGET , TRAFFICO_TARGET_POF , REDIRECT_ENDPOINT, PROXY_ENABLE, PROXY_ENDPOINT, QUARTO_MODELLO_ENABLED, PAGAMENTO_SPONTANEO_ENABLED",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Dettagli tecnici su endpoint stazione",
+      "transformations": [
+        {
+          "id": "transpose",
+          "options": {
+            "firstFieldName": "Campo",
+            "restFieldsName": ""
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisPlacement": "auto",
+            "fillOpacity": 78,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineWidth": 1,
+            "spanNulls": false
+          },
+          "links": [
+            {
+              "title": "Visualizza Evento",
+              "url": "/d/${__dashboard.uid}﻿﻿﻿?﻿﻿﻿${__url_time_range}﻿﻿﻿﻿&﻿${intermediari_pa:queryparam}﻿&﻿${id_stazione:queryparam}﻿&${ec_details:queryparam}&var-sel_ente=${__series.name:percentencode}&var-sel_data=${__value.time}&from=${__from}&to=${__to}&${filter_only_event:queryparam}&${filter_on_station:queryparam}"
+            }
+          ],
+          "mappings": [
+            {
+              "options": {
+                "ABSENT": {
+                  "color": "#00000052",
+                  "index": 0,
+                  "text": "Ente non associato"
+                },
+                "ADDED": {
+                  "color": "orange",
+                  "index": 3,
+                  "text": "Evento di Aggiunta"
+                },
+                "MODIFIED": {
+                  "color": "yellow",
+                  "index": 2,
+                  "text": "Evento di Modifica"
+                },
+                "OK": {
+                  "index": 4,
+                  "text": "Nessun evento"
+                },
+                "REMOVED": {
+                  "color": "red",
+                  "index": 1,
+                  "text": "Evento di Rimozione"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 16,
+        "x": 0,
+        "y": 13
+      },
+      "id": 4,
+      "options": {
+        "alignValue": "left",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "mergeValues": true,
+        "perPage": 8,
+        "rowHeight": 0.9,
+        "showValue": "auto",
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "// Parametri in ingresso dal datepicker\nlet targetIntermediario = \"$intermediari_pa\";\nlet targetStazione = \"$id_stazione\";\nlet rangeStart = datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__from)), \"Europe/Rome\");\nlet rangeEnd   = datetime_utc_to_local(todatetime(unixtime_milliseconds_todatetime($__to)), \"Europe/Rome\");\nlet baselineStart = rangeStart - 1d;\nlet allDays = INTERMEDIARI_REL_PA_HISTORY\n    | where INSERTED_TIMESTAMP between (baselineStart .. rangeEnd)\n    | distinct Day = startofday(INSERTED_TIMESTAMP);\nlet rawData = INTERMEDIARI_REL_PA_HISTORY\n    | where ID_INTERMEDIARIO_PA == targetIntermediario\n    | where INSERTED_TIMESTAMP between (baselineStart .. rangeEnd)\n    | extend Day = startofday(INSERTED_TIMESTAMP)\n    | extend ConfigKey = strcat(ID_STAZIONE, \"|\", ID_DOMINIO)\n    | extend ValuesHash = hash_many(\n        RAGIONE_SOCIALE_DOMINIO, AUX_DIGIT, SEGREGAZIONE, BROADCAST, ACA, STANDIN,\n        VERSIONE, VERSIONE_PRIMITIVE, TARGET_HOST, TARGET_PORT, TARGET_PATH,\n        TARGET_HOST_POF, TARGET_PORT_POF, TARGET_PATH_POF,\n        REDIRECT_PROTOCOLLO, REDIRECT_IP, REDIRECT_PORT, REDIRECT_PATH\n    )\n    | project Day, ID_STAZIONE, ID_DOMINIO, ConfigKey, ValuesHash;\nlet allKeys = rawData | distinct ConfigKey, ID_STAZIONE, ID_DOMINIO;\nlet dailyStates = allDays\n    | extend dummy = 1\n    | join kind=inner (allKeys | extend dummy = 1) on dummy\n    | project-away dummy, dummy1\n    | join kind=leftouter rawData on Day, ConfigKey\n    | project Day, ID_STAZIONE, ID_DOMINIO, ConfigKey, CurrentHash = ValuesHash, ExistsToday = isnotempty(ConfigKey1)\n    | partition hint.strategy=native by ConfigKey (\n        order by Day asc\n        | extend PrevHash = prev(CurrentHash), ExistedYesterday = prev(ExistsToday)\n    )\n    | where Day >= rangeStart\n    | extend Status = case(\n        ExistsToday and not(ExistedYesterday), \"ADDED\",\n        not(ExistsToday) and ExistedYesterday, \"REMOVED\",\n        ExistsToday and ExistedYesterday and CurrentHash != PrevHash, \"MODIFIED\",\n        ExistsToday, \"OK\",\n        \"ABSENT\"\n    );\n// Rilevamento spostamento stazione\nlet movedToday = dailyStates\n    | where Status in (\"REMOVED\", \"ADDED\")\n    | summarize States = make_set(Status) by Day, ID_DOMINIO\n    | where array_length(States) == 2\n    | project Day, ID_DOMINIO, NewStatus = \"MOVED\";\nlet filteredStates = dailyStates\n    | where \"$filter_on_station\" == \"false\" or ID_STAZIONE == targetStazione;\nfilteredStates\n| join kind=leftouter movedToday on Day, ID_DOMINIO\n| extend FinalStatus = coalesce(NewStatus, Status)\n// Unica riga per (Giorno, Dominio): se ci sono più stazioni diamo priorità all'evento rispetto a OK/ABSENT\n| summarize FinalStatus = min(case(\n    FinalStatus == \"MOVED\", \"1_MOVED\",\n    FinalStatus == \"REMOVED\", \"2_REMOVED\",\n    FinalStatus == \"ADDED\", \"3_ADDED\",\n    FinalStatus == \"MODIFIED\", \"4_MODIFIED\",\n    FinalStatus == \"OK\", \"5_OK\",\n    \"6_ABSENT\"\n)) by Time = Day, ID_DOMINIO\n// Pulizia prefisso numerico usato per l'ordinamento\n| extend Stato = substring(FinalStatus, 2)\n// Filtra solo i domini che hanno avuto almeno 1 cambiamento nel periodo (togli queste 2 righe se li vuoi tutti)\n//| join kind=inner (dailyStates | where Status in (\"ADDED\", \"REMOVED\", \"MODIFIED\") | distinct ID_DOMINIO) on ID_DOMINIO\n| where \"$filter_only_event\" == \"false\" or ID_DOMINIO in (\n    dailyStates \n    | where Status in (\"ADDED\", \"REMOVED\", \"MODIFIED\") \n    | distinct ID_DOMINIO\n)\n| project Time, ID_DOMINIO, Stato\n| join kind=inner PA on ID_DOMINIO\n| extend RAGIONE_SOCIALE=case(isempty(RAGIONE_SOCIALE), DESCRIZIONE, RAGIONE_SOCIALE)\n| extend Time=datetime_local_to_utc(Time, \"Europe/Rome\")\n| project Time, RAGIONE_SOCIALE, Stato\n| order by Time asc, RAGIONE_SOCIALE asc",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Andamento modifiche sulle stazioni di $intermediari_pa",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "RAGIONE_SOCIALE",
+            "rowField": "Time",
+            "valueField": "Stato"
+          }
+        }
+      ],
+      "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Campo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 286
+              },
+              {
+                "id": "displayName",
+                "value": "Campo impattato"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VecchioValore"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 241
+              },
+              {
+                "id": "displayName",
+                "value": "Valore Precedente"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "NuovoValore"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Valore Post Modifica"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Campo"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "options": {
+                      "ACA": {
+                        "index": 0,
+                        "text": "Abilitato su ACA"
+                      },
+                      "BROADCAST": {
+                        "index": 2,
+                        "text": "Stazione di Broadcast"
+                      },
+                      "RAGIONE_SOCIALE_DOMINIO": {
+                        "index": 3,
+                        "text": "Ragione Sociale Ente Intermediato"
+                      },
+                      "REDIRECT_IP": {
+                        "index": 4,
+                        "text": "Hostname Redirect"
+                      },
+                      "REDIRECT_PATH": {
+                        "index": 6,
+                        "text": "Redirect Path"
+                      },
+                      "REDIRECT_PORT": {
+                        "index": 5,
+                        "text": "Porta Redirect"
+                      },
+                      "REDIRECT_PROTO": {
+                        "index": 7,
+                        "text": "Protocollo Endpoint Redirect"
+                      },
+                      "SEGREGAZIONE": {
+                        "index": 1,
+                        "text": "Codice di Segregazione"
+                      },
+                      "STANDIN": {
+                        "index": 8,
+                        "text": "Abilitato su Standin"
+                      },
+                      "STAZIONE": {
+                        "index": 9,
+                        "text": "Identificativo Stazione"
+                      },
+                      "TARGET_HOST": {
+                        "index": 10,
+                        "text": "Hostname Target"
+                      },
+                      "TARGET_HOST_POF": {
+                        "index": 11,
+                        "text": "Hostname Target POF"
+                      },
+                      "TARGET_PATH": {
+                        "index": 12,
+                        "text": "Target Path"
+                      },
+                      "TARGET_PATH_POF": {
+                        "index": 13,
+                        "text": "Target Path POF"
+                      },
+                      "TARGET_PORT": {
+                        "index": 14,
+                        "text": "Porta Target"
+                      },
+                      "TARGET_PORT_POF": {
+                        "index": 15,
+                        "text": "Porta Target POF"
+                      },
+                      "VERSIONE": {
+                        "index": 16,
+                        "text": "Versione Stazione"
+                      },
+                      "VER_PRIMITIVE": {
+                        "index": 17,
+                        "text": "Versione Primitive in Uso"
+                      }
+                    },
+                    "type": "value"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 8,
+        "x": 16,
+        "y": 13
+      },
+      "id": 5,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "pluginVersion": "12.4.13",
+      "targets": [
+        {
+          "OpenAI": false,
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "let targetIntermediario = \"$intermediari_pa\";\nlet targetStazione      = \"$id_stazione\";\nlet selectedEnte        = \"$sel_ente\";\nlet selectedMillis      = \"$sel_data\";\n\n// Se non è stato ancora cliccato nulla, usa l'intervallo generale del datepicker; altrimenti isola il singolo giorno cliccato\nlet hasClick   = isnotempty(selectedMillis);\nlet targetDay  = iff(hasClick, unixtime_milliseconds_todatetime(tolong(selectedMillis)), datetime(null));\nlet rangeStart = iff(hasClick, startofday(datetime_utc_to_local(targetDay, \"Europe/Rome\")), datetime(null));\nlet rangeEnd   = iff(hasClick, endofday(rangeStart), datetime(null));\nlet baselineStart = rangeStart - 1d;\n// Risolviamo subito l'ID_DOMINIO dall'ente cliccato (velocizza enormemente la query)\nlet targetDominio = toscalar(\n    PA \n    | extend Ente = case(isempty(RAGIONE_SOCIALE), DESCRIZIONE, RAGIONE_SOCIALE)\n    | where Ente == selectedEnte\n    | take 1\n    | project ID_DOMINIO\n);\nlet rawData = INTERMEDIARI_REL_PA_HISTORY\n    | where ID_INTERMEDIARIO_PA == targetIntermediario\n    | where isempty(selectedEnte) or ID_DOMINIO == targetDominio\n    | where INSERTED_TIMESTAMP between (baselineStart .. rangeEnd)\n    | extend Day = startofday(INSERTED_TIMESTAMP)\n    | extend ConfigKey = strcat(ID_STAZIONE, \"|\", ID_DOMINIO)\n    | extend Props = pack(\n        \"STAZIONE\", ID_STAZIONE,\n        \"RAGIONE_SOCIALE_DOMINIO\", RAGIONE_SOCIALE_DOMINIO,\n        \"AUX_DIGIT\", tostring(AUX_DIGIT),\n        \"SEGREGAZIONE\", tostring(SEGREGAZIONE),\n        \"BROADCAST\", BROADCAST,\n        \"ACA\", tostring(ACA),\n        \"STANDIN\", tostring(STANDIN),\n        \"VERSIONE\", tostring(VERSIONE),\n        \"VER_PRIMITIVE\", tostring(VERSIONE_PRIMITIVE),\n        \"TARGET_HOST\", TARGET_HOST,\n        \"TARGET_PORT\", TARGET_PORT,\n        \"TARGET_PATH\", TARGET_PATH,\n        \"TARGET_HOST_POF\", TARGET_HOST_POF,\n        \"TARGET_PORT_POF\", tostring(TARGET_PORT_POF),\n        \"TARGET_PATH_POF\", TARGET_PATH_POF,\n        \"REDIRECT_PROTO\", REDIRECT_PROTOCOLLO,\n        \"REDIRECT_IP\", REDIRECT_IP,\n        \"REDIRECT_PORT\", tostring(REDIRECT_PORT),\n        \"REDIRECT_PATH\", REDIRECT_PATH\n    )\n    | extend ValuesHash = hash(tostring(Props))\n    | project Day, ID_STAZIONE, ID_DOMINIO, ConfigKey, Props, ValuesHash;\nlet allDays = INTERMEDIARI_REL_PA_HISTORY\n    | where INSERTED_TIMESTAMP between (baselineStart .. rangeEnd)\n    | distinct Day = startofday(INSERTED_TIMESTAMP);\nlet allKeys = rawData | distinct ConfigKey, ID_STAZIONE, ID_DOMINIO;\nallDays\n| extend dummy = 1\n| join kind=inner (allKeys | extend dummy = 1) on dummy\n| project-away dummy, dummy1\n| join kind=leftouter rawData on Day, ConfigKey\n| project Day, ID_STAZIONE, ID_DOMINIO, ConfigKey, CurrentProps = Props, CurrentHash = ValuesHash, ExistsToday = isnotempty(ConfigKey1)\n| partition hint.strategy=native by ConfigKey (\n    order by Day asc\n    | extend PrevProps = prev(CurrentProps), PrevHash = prev(CurrentHash), ExistedYesterday = prev(ExistsToday)\n)\n| where Day >= rangeStart\n| where \"$filter_on_station\" == \"false\" or ID_STAZIONE == targetStazione\n| extend Evento = case(\n    (ExistsToday and not(ExistedYesterday)) or (ExistsToday and isempty(ExistedYesterday)), \"ADDED\",\n    (not(ExistsToday) and ExistedYesterday) or (isempty(ExistsToday) and ExistedYesterday), \"REMOVED\",\n    ExistsToday and ExistedYesterday and CurrentHash != PrevHash, \"MODIFIED\",\n    \"UNCHANGED\"\n)\n| where Evento != \"UNCHANGED\"\n// Espansione 1 riga per ogni singolo campo cambiato (molto più leggibile in tabella)\n| mv-apply Key = bag_keys(coalesce(CurrentProps, PrevProps)) on (\n    extend Campo = tostring(Key)\n    | extend VecchioValore = tostring(PrevProps[Campo]), NuovoValore = tostring(CurrentProps[Campo])\n    | where Evento != \"MODIFIED\" or VecchioValore != NuovoValore\n)\n| join kind=inner PA on ID_DOMINIO\n| extend Ente = case(isempty(RAGIONE_SOCIALE), DESCRIZIONE, RAGIONE_SOCIALE)\n| project \n    Data = Day,\n    Ente,\n    Stazione = ID_STAZIONE,\n    Evento,\n    Campo,\n    VecchioValore = iff(Evento == \"ADDED\", \"-\", VecchioValore),\n    NuovoValore = iff(Evento == \"REMOVED\", \"-\", NuovoValore)\n| order by Data desc, Campo asc\n| project Campo, VecchioValore, NuovoValore",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "refId": "A",
+          "resultFormat": "table"
+        }
+      ],
+      "title": "Dettagli dell'evento in data ${sel_data:date:DD/MM/YYYY}",
+      "type": "table"
+    }
+  ],
+  "preload": false,
+  "schemaVersion": 42,
+  "tags": [],
+  "templating": {
+    "list": [
+      {
+        "allowCustomValue": true,
+        "current": {
+          "text": "(01727860221) Deda Next Srl",
+          "value": "01727860221"
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "INTERMEDIARI_PA\n| extend variable = strcat(ID_INTERMEDIARIO_PA,\"|(\",ID_INTERMEDIARIO_PA,\") \",INTERMEDIARIO_DESCR)\n| extend v = strcat(ID_INTERMEDIARIO_PA, \" : \", INTERMEDIARIO_DESCR)\n| sort by INTERMEDIARIO_DESCR asc\n| project variable",
+        "includeAll": false,
+        "label": "Intermediario PA / Partner EC",
+        "name": "intermediari_pa",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_PA\n| extend variable = strcat(ID_INTERMEDIARIO_PA,\"|(\",ID_INTERMEDIARIO_PA,\") \",INTERMEDIARIO_DESCR)\n| extend v = strcat(ID_INTERMEDIARIO_PA, \" : \", INTERMEDIARIO_DESCR)\n| sort by INTERMEDIARIO_DESCR asc\n| project variable",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "/(?<value>.*)\\|(?<text>.*)/",
+        "regexApplyTo": "value",
+        "staticOptions": [
+          {
+            "text": "Seleziona un Intermediario",
+            "value": "-"
+          },
+          {
+            "text": "-----------",
+            "value": "-"
+          }
+        ],
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "01727860221_01",
+          "value": "01727860221_01"
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| distinct ID_STAZIONE\n| sort by ID_STAZIONE asc",
+        "includeAll": false,
+        "label": "Intermediario PA / Partner EC",
+        "name": "id_stazione",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| distinct ID_STAZIONE\n| sort by ID_STAZIONE asc",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "",
+        "regexApplyTo": "value",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "(80218670588) Corte dei Conti",
+          "value": "80218670588"
+        },
+        "datasource": {
+          "type": "grafana-azure-data-explorer-datasource",
+          "uid": "b2efbf1a-5596-4ec4-b64e-b8e076a1e5ff"
+        },
+        "definition": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| where ID_STAZIONE == \"$id_stazione\"\n| distinct ID_DOMINIO, RAGIONE_SOCIALE_DOMINIO\n| extend variable = strcat(ID_DOMINIO,\"|(\",ID_DOMINIO,\") \",RAGIONE_SOCIALE_DOMINIO)\n| sort by RAGIONE_SOCIALE_DOMINIO asc\n| project variable",
+        "hide": 2,
+        "label": "ec_details",
+        "name": "ec_details",
+        "options": [],
+        "query": {
+          "OpenAI": false,
+          "clusterUri": "",
+          "database": "re",
+          "expression": {
+            "groupBy": {
+              "expressions": [],
+              "type": "and"
+            },
+            "reduce": {
+              "expressions": [],
+              "type": "and"
+            },
+            "where": {
+              "expressions": [],
+              "type": "and"
+            }
+          },
+          "pluginVersion": "7.2.10",
+          "query": "INTERMEDIARI_REL_PA\n| where ID_INTERMEDIARIO_PA == \"$intermediari_pa\"\n| where ID_STAZIONE == \"$id_stazione\"\n| distinct ID_DOMINIO, RAGIONE_SOCIALE_DOMINIO\n| extend variable = strcat(ID_DOMINIO,\"|(\",ID_DOMINIO,\") \",RAGIONE_SOCIALE_DOMINIO)\n| sort by RAGIONE_SOCIALE_DOMINIO asc\n| project variable",
+          "querySource": "raw",
+          "queryType": "KQL",
+          "rawMode": true,
+          "resultFormat": "table"
+        },
+        "refresh": 1,
+        "regex": "/(?<value>.*)\\|(?<text>.*)/",
+        "regexApplyTo": "value",
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "true",
+          "value": "true"
+        },
+        "description": "Esclude dal pannello degli eventi le PA che non hanno subito nessuna modifica",
+        "hide": 3,
+        "label": "Escludi PA invariate",
+        "name": "filter_only_event",
+        "options": [
+          {
+            "text": "true",
+            "value": "true"
+          },
+          {
+            "text": "false",
+            "value": "false"
+          }
+        ],
+        "type": "switch"
+      },
+      {
+        "current": {
+          "text": "false",
+          "value": "false"
+        },
+        "description": "Mostra le modifiche dell'intermediario solo sulla stazione selezionata",
+        "hide": 3,
+        "label": "Solo eventi stazione",
+        "name": "filter_on_station",
+        "options": [
+          {
+            "text": "true",
+            "value": "true"
+          },
+          {
+            "text": "false",
+            "value": "false"
+          }
+        ],
+        "type": "switch"
+      },
+      {
+        "current": {
+          "text": "Comune di Sapri",
+          "value": "Comune di Sapri"
+        },
+        "hide": 2,
+        "name": "sel_ente",
+        "options": [
+          {
+            "selected": true,
+            "text": "Comune di Sapri",
+            "value": "Comune di Sapri"
+          }
+        ],
+        "query": "Comune di Sapri",
+        "type": "textbox"
+      },
+      {
+        "current": {
+          "text": "1792101600000",
+          "value": "1792101600000"
+        },
+        "hide": 2,
+        "name": "sel_data",
+        "options": [
+          {
+            "selected": true,
+            "text": "1792101600000",
+            "value": "1792101600000"
+          }
+        ],
+        "query": "1792101600000",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1M/M",
+    "to": "now-1M/M"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Configurazioni PT EC",
+  "uid": "si5gnnq",
+  "version": 103,
+  "weekStart": ""
+}
