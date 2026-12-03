@@ -65,7 +65,6 @@ module "nginx_ingress" {
 
 module "haproxy_ingress" {
   source = "./.terraform/modules/__v4__/kubernetes_haproxy_ingress_controller"
-  count  = var.env_short != "p" ? 1 : 0
 
   release_name         = "haproxy-ingress"
   namespace            = "haproxy-ingress"
