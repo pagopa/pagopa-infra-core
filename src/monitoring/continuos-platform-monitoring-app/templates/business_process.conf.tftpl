@@ -13,9 +13,10 @@ ${host} = ${join(" & ", h.checks)}
 display 0;${host};${h.title}
 %{ endfor ~}
 
-# Namespace AKS: un nodo per check, con il titolo (display 0 = non di primo livello)
+# Namespace AKS: un nodo per namespace con i suoi check, con il titolo (display 0 =
+# non di primo livello)
 %{ for node, n in namespaces ~}
-${node} = ${n.check}
+${node} = ${join(" & ", n.checks)}
 display 0;${node};${n.title}
 %{ endfor ~}
 

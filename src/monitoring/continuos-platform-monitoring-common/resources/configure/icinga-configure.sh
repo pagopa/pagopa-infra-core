@@ -415,6 +415,19 @@ object CheckCommand "k8s_namespace" {
   }
   vars.k8s_heartbeat_max_age = 300
 }
+
+// HPA of a namespace (check_k8s_hpa): WARNING only, when limited by maxReplicas
+// or not scaling (no metrics) for k8s_hpa_warning minutes or more.
+// Read from the API server with the kubeconfig in /etc/icinga2/kubernetes
+object CheckCommand "k8s_hpa" {
+  command = [ "/usr/local/lib/nagios/plugins/check_k8s_hpa" ]
+  arguments = {
+    "-c" = { value = "$k8s_cluster$", required = true }
+    "-n" = { value = "$k8s_namespace$", required = true }
+    "-w" = "$k8s_hpa_warning$"
+  }
+  vars.k8s_hpa_warning = 30
+}
 EOF
 
 # -----------------------------------------------------------------------------
@@ -592,6 +605,8 @@ rm -f /etc/systemd/system/icinga-kubernetes@.service.d/mysql.conf
 # removed too, as are clusters no longer listed in AKS_CLUSTERS
 systemctl stop icinga-kubernetes
 rm -f /etc/icinga-kubernetes/*.env /etc/icinga-kubernetes/*.kubeconfig
+install -d -o root -g nagios -m 0750 /etc/icinga2/kubernetes
+rm -f /etc/icinga2/kubernetes/*.kubeconfig
 # also forgets instances whose env file is gone (e.g. the packaged "default")
 systemctl reset-failed 'icinga-kubernetes@*' || true
 
@@ -601,6 +616,8 @@ for entry in $AKS_CLUSTERS; do
   var="AKS_KUBECONFIG_${key^^}"
 
   base64 -d <<<"${!var}" | write_file root:icinga-kubernetes 0640 "/etc/icinga-kubernetes/${name}.kubeconfig"
+  # same kubeconfig for the plugins (check_k8s_hpa), readable by the check user
+  base64 -d <<<"${!var}" | write_file root:nagios 0640 "/etc/icinga2/kubernetes/${name}.kubeconfig"
   write_file root:icinga-kubernetes 0640 "/etc/icinga-kubernetes/${name}.env" <<EOF
 KUBECONFIG=/etc/icinga-kubernetes/${name}.kubeconfig
 ICINGA_FOR_KUBERNETES_CLUSTER_NAME=${name}

@@ -463,23 +463,33 @@ locals {
     weu = data.kubernetes_resources.namespaces_weu.objects
   }
 
-  # "<cluster>-namespace-<ns>" => servizio sull'host Icinga del cluster, solo per
-  # i namespace con la label "domain" (nodo del Business Process)
+  # check per namespace => check command, tutti nel nodo del namespace del
+  # Business Process: "namespace" (stato dei workload, check_k8s_namespace) e
+  # "hpa" (HPA al maxReplicas o senza metriche, check_k8s_hpa)
+  aks_namespace_checks = {
+    namespace = "k8s_namespace"
+    hpa       = "k8s_hpa"
+  }
+
+  # "<cluster>-<check>-<ns>" => servizio "<check>-<ns>" sull'host Icinga del
+  # cluster, solo per i namespace con la label "domain"
   aks_namespace_services = merge([
-    for k, c in local.aks_clusters : {
-      for ns in local.aks_namespaces[k] : "${k}-namespace-${ns.metadata.name}" => {
-        host_key      = c.host_key
-        name          = "namespace-${ns.metadata.name}"
-        domain        = ns.metadata.labels.domain
-        check_command = "k8s_namespace"
-        vars = {
-          k8s_cluster   = c.name
-          k8s_namespace = ns.metadata.name
+    for k, c in local.aks_clusters : merge([
+      for check, command in local.aks_namespace_checks : {
+        for ns in local.aks_namespaces[k] : "${k}-${check}-${ns.metadata.name}" => {
+          host_key      = c.host_key
+          name          = "${check}-${ns.metadata.name}"
           domain        = ns.metadata.labels.domain
+          check_command = command
+          vars = {
+            k8s_cluster   = c.name
+            k8s_namespace = ns.metadata.name
+            domain        = ns.metadata.labels.domain
+          }
         }
+        if try(ns.metadata.labels.domain, "") != ""
       }
-      if try(ns.metadata.labels.domain, "") != ""
-    }
+    ]...)
   ]...)
 
   # ---------------------------------------------------------------------------
@@ -505,16 +515,20 @@ locals {
   # lo trasforma in <br>
   bp_title_break = "\u2028"
 
-  # namespace => nodo con il solo check del namespace e un titolo leggibile
-  # ("AKS" a capo "aca on WEU"): il provider icinga2 non gestisce display_name e
-  # Icinga Web mostrerebbe "<servizio> on <host>"
+  # namespace => nodo con tutti i check del namespace (local.aks_namespace_checks,
+  # stato peggiore) e un titolo leggibile ("AKS" a capo "aca on WEU"): il provider
+  # icinga2 non gestisce display_name e Icinga Web mostrerebbe "<servizio> on <host>".
+  # Una voce per namespace (quella del check "namespace"), nome del nodo invariato
   bp_namespaces = {
     for k, s in local.aks_namespace_services :
     replace("k8s_${k}", local.bp_sanitize, "_") => {
       title  = "AKS${local.bp_title_break}${s.vars.k8s_namespace} on ${upper(regex("^([a-z0-9]+)-namespace-", k)[0])}"
       domain = replace(s.domain, local.bp_sanitize, "_")
-      check  = "${local.resources_full[s.host_key].icinga_name};${s.name}"
-    }
+      checks = [
+        for check in keys(local.aks_namespace_checks) :
+        "${local.resources_full[s.host_key].icinga_name};${check}-${s.vars.k8s_namespace}"
+      ]
+    } if s.check_command == local.aks_namespace_checks.namespace
   }
 
   # host => titolo ("<bp_type>" a capo "<nome>"), dominio e check ("<host>;Hoststatus"

@@ -143,11 +143,40 @@ resource "kubernetes_cluster_role_binding_v1" "icinga_read" {
   }
 }
 
-# -----------------------------------------------------------------------------
-# kubeconfig del ServiceAccount, usato dal demone Icinga for Kubernetes
-# -----------------------------------------------------------------------------
+# lettura degli HorizontalPodAutoscaler (check_k8s_hpa sulla VM Icinga): Icinga
+# for Kubernetes non li sincronizza, il plugin li legge dall'API server
+resource "kubernetes_cluster_role_v1" "icinga_hpa" {
+  metadata {
+    name = "icinga-hpa"
+  }
+
+  rule {
+    api_groups = ["autoscaling"]
+    resources  = ["horizontalpodautoscalers"]
+    verbs      = ["get", "list"]
+  }
+}
+
+resource "kubernetes_cluster_role_binding_v1" "icinga_hpa" {
+  metadata {
+    name = "icinga-hpa"
+  }
+
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "ClusterRole"
+    name      = kubernetes_cluster_role_v1.icinga_hpa.metadata[0].name
+  }
+
+  subject {
+    kind      = "ServiceAccount"
+    name      = kubernetes_service_account_v1.icinga.metadata[0].name
+    namespace = kubernetes_service_account_v1.icinga.metadata[0].namespace
+  }
+}
+
 locals {
-  kubeconfig = yamlencode({
+  kubeconfig = jsonencode({
     apiVersion = "v1"
     kind       = "Config"
     clusters = [{
