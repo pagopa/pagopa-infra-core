@@ -1,0 +1,28 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8spdbdrainable
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sPdbDrainable
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8spdbdrainable
+
+        violation[{"msg": msg}] {
+          pdb := input.review.object
+          is_zero(pdb.spec.maxUnavailable)
+          msg := sprintf("PDB <%v>: maxUnavailable=0 blocca il drain dei nodi", [pdb.metadata.name])
+        }
+
+        violation[{"msg": msg}] {
+          pdb := input.review.object
+          pdb.spec.minAvailable == "100%"
+          msg := sprintf("PDB <%v>: minAvailable=100%% blocca il drain dei nodi", [pdb.metadata.name])
+        }
+
+        is_zero(v) { v == 0 }
+        is_zero(v) { v == "0%" }

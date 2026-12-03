@@ -1,0 +1,77 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sdeploymentrequiredspec
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sDeploymentRequiredSpec
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            requireResources:
+              type: boolean
+            requireProbes:
+              type: boolean
+            requireSpreadConstraints:
+              type: boolean
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sdeploymentrequiredspec
+
+        containers[c] {
+          c := input.review.object.spec.template.spec.containers[_]
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireResources
+          c := containers[_]
+          not c.resources.requests.cpu
+          msg := sprintf("Deployment <%v>, container <%v>: manca resources.requests.cpu", [input.review.object.metadata.name, c.name])
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireResources
+          c := containers[_]
+          not c.resources.requests.memory
+          msg := sprintf("Deployment <%v>, container <%v>: manca resources.requests.memory", [input.review.object.metadata.name, c.name])
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireResources
+          c := containers[_]
+          not c.resources.limits.memory
+          msg := sprintf("Deployment <%v>, container <%v>: manca resources.limits.memory", [input.review.object.metadata.name, c.name])
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireProbes
+          c := containers[_]
+          not c.readinessProbe
+          msg := sprintf("Deployment <%v>, container <%v>: manca readinessProbe", [input.review.object.metadata.name, c.name])
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireProbes
+          c := containers[_]
+          not c.livenessProbe
+          msg := sprintf("Deployment <%v>, container <%v>: manca livenessProbe", [input.review.object.metadata.name, c.name])
+        }
+
+        violation[{"msg": msg}] {
+          input.parameters.requireSpreadConstraints
+          spec := input.review.object.spec.template.spec
+          not has_spread(spec)
+          msg := sprintf("Deployment <%v>: servono topologySpreadConstraints o podAntiAffinity", [input.review.object.metadata.name])
+        }
+
+        has_spread(spec) {
+          count(object.get(spec, "topologySpreadConstraints", [])) > 0
+        }
+
+        has_spread(spec) {
+          spec.affinity.podAntiAffinity
+        }
