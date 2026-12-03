@@ -155,8 +155,6 @@ module "haproxy_ingress" {
 
 
 resource "kubernetes_manifest" "haproxy_azmonitor" {
-  count = var.env_short != "p" ? 1 : 0
-
   manifest = {
     apiVersion = "azmonitoring.coreos.com/v1"
     kind       = "PodMonitor"
