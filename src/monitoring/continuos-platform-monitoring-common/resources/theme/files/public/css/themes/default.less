@@ -859,3 +859,78 @@ button.btn-primary {
     right: 10px;
   }
 }
+
+/* ===========================================================================
+ * Tooltip dei tile di primo livello non OK (public/js/module.js): nodi di
+ * secondo livello non OK e, sotto ognuno, i check non OK. Nel body, fuori dai
+ * tile (overflow: hidden); tinta scura con testo bianco come i tile
+ * ======================================================================== */
+#pagopa-bp-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  box-sizing: border-box;
+  max-width: ~"min(480px, calc(100vw - 16px))";
+  max-height: ~"calc(100vh - 16px)";
+  overflow: hidden;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .1);
+  pointer-events: none;
+
+  .pagopa-tip-node,
+  .pagopa-tip-check {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .pagopa-tip-node {
+    font-weight: 650;
+  }
+
+  .pagopa-tip-node + .pagopa-tip-node {
+    margin-top: 6px;
+  }
+
+  .pagopa-tip-check {
+    padding-left: 18px;
+    opacity: .85;
+  }
+
+  .pagopa-tip-check + .pagopa-tip-node,
+  .pagopa-tip-more + .pagopa-tip-node {
+    margin-top: 6px;
+  }
+
+  .pagopa-tip-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: @pending;
+  }
+
+  .pagopa-tip-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pagopa-tip-handled,
+  .pagopa-tip-more {
+    opacity: .7;
+    font-style: italic;
+  }
+
+  .pagopa-tip-critical .pagopa-tip-dot,
+  .pagopa-tip-down .pagopa-tip-dot        { background: @critical; }
+  .pagopa-tip-warning .pagopa-tip-dot     { background: @warning; }
+  .pagopa-tip-unknown .pagopa-tip-dot,
+  .pagopa-tip-unreachable .pagopa-tip-dot { background: @unknown; }
+  .pagopa-tip-missing .pagopa-tip-dot     { background: @missing; }
+}
