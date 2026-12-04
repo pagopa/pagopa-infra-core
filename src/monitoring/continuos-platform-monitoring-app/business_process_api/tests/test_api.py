@@ -139,6 +139,42 @@ def test_unicode_separators_in_file_are_not_lines(bp_dir):
     assert text.count("\n# begin t1 section\n") == 1 and "t1_dom = h;s\n" in text
 
 
+@pytest.mark.parametrize(
+    "target,domain",
+    [
+        # "a" + "b_c" vs "a_b" + "c": both a_b_c
+        ("a_b", "c"),
+        # a node of Terraform (the AKS namespaces are "k8s_<...>")
+        ("k8s", "weu-ns"),
+    ],
+)
+def test_node_defined_outside_section_rejected(bp_dir, target, domain):
+    (bp_dir / "bp.conf").write_text(
+        "k8s_weu-ns = h;x\n"
+        "\n# begin a section\na_b_c = h;y\n# end a section\n"
+    )
+    before = (bp_dir / "bp.conf").read_text()
+    r = post(target=target, body={"host": "h", "blocks": [{"domain": domain, "name": "n"}]})
+    assert r.status_code == 400 and "already defined" in r.json()["detail"]
+    assert (bp_dir / "bp.conf").read_text() == before
+
+
+def test_own_section_nodes_can_be_redefined(bp_dir):
+    post("t1")
+    assert post("t1").status_code == 200
+
+
+def test_placeholder_not_written_for_node_defined_outside(bp_dir):
+    # t1_pay referenced and already defined by another section: no "t1_pay ="
+    (bp_dir / "bp.conf").write_text(
+        "dom = t1_pay & t1_net\n"
+        "\n# begin t1_pay_x section\nt1_pay = h;y\n# end t1_pay_x section\n"
+    )
+    assert post("t1", body={"host": "h", "blocks": [{"domain": "other", "name": "n"}]}).status_code == 200
+    text = (bp_dir / "bp.conf").read_text()
+    assert text.count("t1_pay =") == 1 and "t1_net =\n" in text
+
+
 def test_symlink_outside_config_dir_rejected(bp_dir, tmp_path_factory):
     outside = tmp_path_factory.mktemp("outside") / "target.conf"
     outside.write_text("x = y\n")

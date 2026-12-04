@@ -63,17 +63,34 @@ def locate_section(lines: list[str], target: str) -> tuple[int, int] | None:
     return s, e
 
 
-def referenced_nodes(content: str, target: str) -> set[str]:
-    """Nodes "<target>_*" referenced outside the target section (e.g. by the
-    domains written by Terraform). The parser of the businessprocess module fails
-    on a referenced node that is not defined, so each of them must be defined."""
+def outside_section(content: str, target: str) -> list[str]:
+    """Lines of the file outside the target section."""
     lines = split_lines(content)
     pos = locate_section(lines, target)
     if pos is not None:
         lines = lines[: pos[0]] + lines[pos[1] + 1 :]
+    return lines
+
+
+def defined_nodes(content: str, target: str) -> set[str]:
+    """Nodes defined outside the target section: by Terraform or by the sections
+    of other targets. "<target>_<domain>" is ambiguous ("a" + "b_c" and "a_b" +
+    "c" are both "a_b_c"): a generated node must never redefine one of them"""
+    nodes = set()
+    for line in outside_section(content, target):
+        m = ASSIGNMENT_RE.match(line)
+        if m and not line.lstrip().startswith("#"):
+            nodes.add(m.group(1))
+    return nodes
+
+
+def referenced_nodes(content: str, target: str) -> set[str]:
+    """Nodes "<target>_*" referenced outside the target section (e.g. by the
+    domains written by Terraform). The parser of the businessprocess module fails
+    on a referenced node that is not defined, so each of them must be defined."""
     prefix = f"{target}_"
     refs = set()
-    for line in lines:
+    for line in outside_section(content, target):
         m = ASSIGNMENT_RE.match(line)
         if not m or line.lstrip().startswith("#"):
             continue
@@ -86,8 +103,17 @@ def referenced_nodes(content: str, target: str) -> set[str]:
 
 
 def build_section(
-    target: str, host: str, blocks: list[tuple[str, str]], placeholders: set[str] = frozenset()
+    target: str,
+    host: str,
+    blocks: list[tuple[str, str]],
+    placeholders: set[str] = frozenset(),
+    reserved: set[str] = frozenset(),
 ) -> str:
+    """reserved: nodes defined outside the section (defined_nodes), never
+    redefined: ValueError for a block, skipped for a placeholder"""
+    clashes = sorted({f"{target}_{d}" for d, _ in blocks} & set(reserved))
+    if clashes:
+        raise ValueError(f"node already defined outside the {target} section: {', '.join(clashes)}")
     by_domain: dict[str, list[str]] = {}
     for domain, name in blocks:
         pair = f"{host};{name}"
@@ -99,7 +125,7 @@ def build_section(
     defined = {f"{target}_{d}" for d in by_domain}
     # referenced but without blocks in this request: empty node (state EMPTY,
     # does not affect the parent) so the business process stays valid
-    lines += [f"{n} =" for n in sorted(set(placeholders) - defined)]
+    lines += [f"{n} =" for n in sorted(set(placeholders) - defined - set(reserved))]
     lines.append(f"# end {target} section")
     return "\n".join(lines) + "\n"
 
@@ -136,7 +162,9 @@ def update_bp_file(
         fcntl.flock(f, fcntl.LOCK_EX)
         try:
             content = f.read()
-            section = build_section(target, host, blocks, referenced_nodes(content, target))
+            section = build_section(
+                target, host, blocks, referenced_nodes(content, target), defined_nodes(content, target)
+            )
             new = replace_section(content, target, section)
             f.seek(0)
             f.write(new)

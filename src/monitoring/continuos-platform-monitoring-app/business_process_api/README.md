@@ -27,7 +27,9 @@ Blocks are grouped by `domain` (duplicate pairs removed, request order kept) and
     (`& | + ! % ^`, escape `\`; a mixed operator breaks the parsing of the **whole** file), no `; = #`, no line
     separator of any kind;
   - `<bp>.conf` not found, or not a regular file directly inside `BP_CONFIG_DIR` (symlinks pointing elsewhere
-    included): it is never created.
+    included): it is never created;
+  - a node `<target>_<domain>` already defined outside the target section, by Terraform or by another target
+    (`a` + `b_c` and `a_b` + `c` are both `a_b_c`): a target never redefines nodes it doesn't own.
 - The file is split into lines on `\n` only, like the businessprocess parser (Python's `splitlines` would also
   split on ` `, used by Terraform in the node titles, `\x85`, ...).
 - Path parameters are logged with line breaks escaped (no forged log lines).
