@@ -136,7 +136,7 @@ tls_checker_https_endpoints_to_check = [
 non_critical_nodepool = {
   idh_tier = "Standard_D4ds_noncore",
   min_size = 1,
-  max_size = 1,
+  max_size = 3,
 }
 
 
