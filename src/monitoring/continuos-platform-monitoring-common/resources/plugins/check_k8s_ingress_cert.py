@@ -57,6 +57,7 @@ def kubeconfig(cluster):
         user = next(u["user"] for u in cfg["users"] if u["name"] == ctx["user"])
         tls = ssl.create_default_context(
             cadata=base64.b64decode(cl["certificate-authority-data"]).decode())
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
         return cl["server"].rstrip("/"), user["token"], tls
     except (OSError, ValueError, KeyError, StopIteration, ssl.SSLError) as e:
         finish(UNKNOWN, f"cannot read {path}: {e}")
@@ -66,6 +67,8 @@ def days_left(host, address):
     """(days to expiry, None) or (None, error) of the certificate served for host"""
     sni = f"{WILDCARD_LABEL}{host[1:]}" if host.startswith("*.") else host
     ctx = ssl.create_default_context()
+    # explicit, also on Pythons whose default still allows TLS 1.0/1.1
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     try:
         with socket.create_connection((address, TLS_PORT), timeout=TIMEOUT_S) as sock:
             with ctx.wrap_socket(sock, server_hostname=sni) as tls:

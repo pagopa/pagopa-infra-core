@@ -124,13 +124,13 @@ locals {
     local.nsg_rule_library.allow_data_factory_to_postgres,
     local.nsg_rule_library.allow_gh_runner_itn_to_postgres,
     local.nsg_rule_library.allow_gh_runner_weu_to_postgres,
-    #local.nsg_rule_library.allow_icinga_spoke_itn_to_postgres
     ],
     var.enabled_features.nsg_metabase ? [local.nsg_rule_library.allow_metabase_to_postgres] : [],
     var.enabled_features.data_factory_proxy ? [local.nsg_rule_library.allow_data_factory_proxy_to_postgres] : [],
     # inbound rule for vpn kept separated because the structure is different and terraform gives error if kept in the same list
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_subnet_to_postgres] : [],
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_gateway_to_postgres] : [],
+    var.enabled_features.icinga_to_posgres ? [local.nsg_rule_library.allow_icinga_spoke_itn_to_postgres] : [],
     var.enabled_features.all_vnet_database_access ? [] : [local.nsg_rule_library.deny_from_all_vnet]
   )
 

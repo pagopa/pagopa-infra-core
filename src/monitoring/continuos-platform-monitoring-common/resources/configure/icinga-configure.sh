@@ -167,6 +167,12 @@ if ! mountpoint -q /var/lib/mysql || ! mountpoint -q /var/lib/icinga2; then
   done
 fi
 
+# a bigger disk (icinga_data_disk_size_gb, part of the configuration hash):
+# the kernel rereads the size of the device, the filesystem grows online.
+# No-op when the filesystem already fills the device
+echo 1 > "/sys/class/block/$(basename "$(readlink -f "$DATA_DEVICE")")/device/rescan"
+resize2fs "$DATA_DEVICE"
+
 # the UIDs of a new image may differ from the ones of the files on the disk
 for entry in $DATA_DIRS; do
   owner="${entry#*:}" dst="${DATA_MOUNT}/${entry%%:*}"

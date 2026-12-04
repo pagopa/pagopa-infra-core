@@ -48,15 +48,23 @@ resource "terraform_data" "icinga_data_release" {
   }
 
   provisioner "local-exec" {
-    when    = destroy
+    when = destroy
+    # release skipped only for a VM that doesn't exist or is explicitly stopped:
+    # a failed lookup or a transitional state fails the destroy, never a detach
+    # of a disk possibly in use
     command = <<-EOT
-      power_state="$(az vm show --show-details --subscription "$SUBSCRIPTION_ID" \
-        --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" --query powerState --output tsv)"
-      if [ "$power_state" != "VM running" ]; then
-        echo "$VM_NAME: $power_state, data disk not in use"
-        exit 0
+      if ! power_state="$(az vm show --show-details --subscription "$SUBSCRIPTION_ID" \
+        --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" --query powerState --output tsv 2>&1)"; then
+        case "$power_state" in
+          *ResourceNotFound*) echo "$VM_NAME: not found, data disk not in use"; exit 0 ;;
+          *) echo "$VM_NAME: power state lookup failed: $power_state" >&2; exit 1 ;;
+        esac
       fi
-      exec "$RUN_COMMAND"
+      case "$power_state" in
+        "VM running") exec "$RUN_COMMAND" ;;
+        "VM stopped" | "VM deallocated") echo "$VM_NAME: $power_state, data disk not in use" ;;
+        *) echo "$VM_NAME: power state '$power_state', retry when running or stopped" >&2; exit 1 ;;
+      esac
     EOT
 
     environment = {

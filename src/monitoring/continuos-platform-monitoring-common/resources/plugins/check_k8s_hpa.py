@@ -50,6 +50,7 @@ def kubeconfig(cluster):
         user = next(u["user"] for u in cfg["users"] if u["name"] == ctx["user"])
         tls = ssl.create_default_context(
             cadata=base64.b64decode(cl["certificate-authority-data"]).decode())
+        tls.minimum_version = ssl.TLSVersion.TLSv1_2
         return cl["server"].rstrip("/"), user["token"], tls
     except (OSError, ValueError, KeyError, StopIteration, ssl.SSLError) as e:
         finish(UNKNOWN, f"cannot read {path}: {e}")

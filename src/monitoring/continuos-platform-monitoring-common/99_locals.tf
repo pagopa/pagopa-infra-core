@@ -73,6 +73,12 @@ locals {
     data.azurerm_key_vault_secret.icinga_api_synthetic_password.version,
     [for k, m in local.aks_icinga : m.kubeconfig_hash],
     local.icinga_role_groups,
+    # Entra ID application (07_sso.tf): a new secret rewrites sso/providers.ini.
+    # Its hash only, not sensitive: the hash names the run command
+    module.icinga_app.azure_client_id,
+    nonsensitive(sha256(module.icinga_app.azure_client_secret)),
+    # a bigger data disk grows its filesystem (icinga-configure.sh)
+    var.icinga_data_disk_size_gb,
   ])), 0, 8)
 
   # ---------------------------------------------------------------------------

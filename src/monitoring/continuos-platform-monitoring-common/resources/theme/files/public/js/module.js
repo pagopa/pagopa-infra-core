@@ -199,21 +199,25 @@
         tooltip.css({ left: left + 'px', top: top + 'px' });
     }
 
+    // the link of the tile (keyboard focus) is described by the tooltip
     function hideTooltip() {
+        if (current) {
+            $(current).children('a').first().removeAttr('aria-describedby');
+        }
         current = null;
         if (tooltip) {
             tooltip.hide();
         }
     }
 
-    function onEnter() {
-        var tile = this;
+    function openTooltip(tile) {
         var state = problemOf(tile.className);
         var href = $(tile).children('a').first().attr('href');
         if (!state || !href) {
             return;
         }
         current = tile;
+        $(tile).children('a').first().attr('aria-describedby', 'pagopa-bp-tooltip');
 
         var url = new URL(href, window.location.href);
         url.searchParams.set('mode', 'tree');
@@ -239,8 +243,20 @@
             });
     }
 
-    $(document).on('mouseenter', '.pagopa-top-tiles > div', onEnter);
+    // mouse on the tile, keyboard focus on its link; Escape closes it
+    $(document).on('mouseenter', '.pagopa-top-tiles > div', function () {
+        openTooltip(this);
+    });
     $(document).on('mouseleave', '.pagopa-top-tiles > div', hideTooltip);
+    $(document).on('focusin', '.pagopa-top-tiles > div > a', function () {
+        openTooltip(this.parentNode);
+    });
+    $(document).on('focusout', '.pagopa-top-tiles > div > a', hideTooltip);
+    $(document).on('keydown', function (e) {
+        if (e.key === 'Escape' && current) {
+            hideTooltip();
+        }
+    });
 
     function render(root) {
         breakTitles(root);

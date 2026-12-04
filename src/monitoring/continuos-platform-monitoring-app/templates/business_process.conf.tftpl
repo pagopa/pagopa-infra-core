@@ -35,3 +35,8 @@ display 1;${domain};${domain}
 ${synthetic}_${domain} =
 %{ endfor ~}
 # end ${synthetic} section
+
+# Titoli dei nodi di synthetic ("Synthetic" a capo il dominio)
+%{ for domain, t in synthetic_titles ~}
+display 0;${synthetic}_${domain};${t}
+%{ endfor ~}

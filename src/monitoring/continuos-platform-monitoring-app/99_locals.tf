@@ -510,6 +510,8 @@ locals {
   # sezione "# begin <target> section". Finché synthetic non lo scrive (dopo ogni
   # apply che riscrive il file, o se il dominio non ha test) il figlio risulta mancante
   bp_synthetic_target = "synthetic"
+  # tipo nel titolo dei nodi di synthetic ("<tipo>" a capo "<dominio>")
+  bp_synthetic_type = "Synthetic"
 
   # Titoli dei nodi "<tipo><a capo><nome>": l'a capo è U+2028 (LINE SEPARATOR),
   # il file del Business Process separa le righe solo su "\n". Il browser lo
@@ -562,5 +564,10 @@ locals {
     namespaces = local.bp_namespaces
     domains    = local.bp_domains
     synthetic  = local.bp_synthetic_target
+    # titoli dei nodi di synthetic: "<tipo>" a capo "<dominio>"
+    synthetic_titles = {
+      for domain in keys(local.bp_domains) :
+      domain => "${local.bp_synthetic_type}${local.bp_title_break}${domain}"
+    }
   })
 }
