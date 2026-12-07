@@ -61,6 +61,27 @@ module "azdoa_li_infra" {
   tags = module.tag_config.tags
 }
 
+module "azdoa_li_java_native" {
+  source              = "./.terraform/modules/__v4__/azure_devops_agent"
+  count               = var.is_feature_enabled.azdoa ? 1 : 0
+  name                = "${local.product}-azdoa-vmss-ubuntu-java-native"
+  resource_group_name = azurerm_resource_group.azdo_rg[0].name
+  subnet_id           = module.azdoa_snet[0].id
+  subscription_id     = data.azurerm_subscription.current.subscription_id
+  location            = var.location
+  image_type          = "custom" # enables usage of "source_image_name"
+  source_image_name   = var.azdo_agent_vm_image_name
+  vm_sku              = "Standard_D8ds_v5"
+
+  zones                  = var.devops_agent_zones
+  zone_balance           = var.devops_agent_balance_zones
+  ephemeral_os_disk      = true
+  scale_in_rule          = "Default"
+  force_deletion_enabled = false
+
+  tags = module.tag_config.tags
+}
+
 resource "azurerm_virtual_machine_scale_set_extension" "custom_script_extension_infra" {
   count                        = var.is_feature_enabled.azdoa && var.is_feature_enabled.azdoa_extension ? 1 : 0
   name                         = "CustomScript"
@@ -121,7 +142,7 @@ module "azdoa_loadtest_li" {
   subscription_id     = data.azurerm_subscription.current.subscription_id
   location            = var.location
   image_type          = "custom" # enables usage of "source_image_name"
-  source_image_name   = "pagopa-${var.env_short}-azdo-agent-ubuntu2204-image-v2"
+  source_image_name   = var.azdo_agent_vm_image_name
 
   zones        = var.devops_agent_zones
   zone_balance = var.devops_agent_balance_zones
