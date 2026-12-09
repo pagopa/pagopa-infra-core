@@ -288,7 +288,7 @@ def apply_folder(repo_path, folder, config, env, k8s_config_folder, dry_run):
 
   env_name = f"{config['prefix']}-{env}" if config['prefix'] else env
   k8s_arguments = ['-var', f'k8s_kube_config_path_prefix={k8s_config_folder}']
-  arguments = ['./terraform.sh', 'plan' if dry_run else 'apply', env_name]
+  arguments = ['./terraform.sh', 'plan' if dry_run else 'apply', env_name, '--auto-approve' if not dry_run else '']
 
   if config.get('k8s', False):
     cluster_name = config.get('cluster_name_template', '').format(
