@@ -30,3 +30,13 @@ EOF
 chmod +x prerouting_db.sh
 ./prerouting_db.sh
 
+# Schedule a daily refresh of the DNAT rules (e.g. DB private IP changes).
+# The custom-script download folder (/var/lib/waagent/custom-script/download/<n>) changes
+# on every new instance/reimage, so the most recent prerouting_db.sh is resolved at runtime.
+cat <<'EOF' > /etc/cron.d/prerouting_db
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 8,20 * * * root SCRIPT=$(ls -t /var/lib/waagent/custom-script/download/*/prerouting_db.sh 2>/dev/null | head -n1) && [ -n "$SCRIPT" ] && cd "$(dirname "$SCRIPT")" && ./prerouting_db.sh >> /var/log/prerouting_db.log 2>&1
+EOF
+chmod 0644 /etc/cron.d/prerouting_db
+
