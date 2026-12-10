@@ -1,0 +1,3227 @@
+{
+  "title": "APIM - Rotazione subscription key",
+  "uid": "apim-subkey-rotation",
+  "description": "Rotazione delle subscription key di Azure API Management (CSV prodotti ogni ora da export_subscription_keys.py su Blob Storage).",
+  "tags": [
+    "apim",
+    "azure",
+    "security"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "15m",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "ds",
+        "label": "Datasource Infinity",
+        "type": "datasource",
+        "query": "yesoreyeram-infinity-datasource",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "container",
+        "label": "Container",
+        "type": "textbox",
+        "query": "csv-export-subscription-keys",
+        "current": {
+          "text": "csv-export-subscription-keys",
+          "value": "csv-export-subscription-keys"
+        },
+        "hide": 0
+      },
+      {
+        "name": "status_blob",
+        "label": "Blob stato",
+        "type": "textbox",
+        "query": "apim_subscriptions_status.csv",
+        "current": {
+          "text": "apim_subscriptions_status.csv",
+          "value": "apim_subscriptions_status.csv"
+        },
+        "hide": 2
+      },
+      {
+        "name": "history_blob",
+        "label": "Blob storico",
+        "type": "textbox",
+        "query": "apim_subscription_keys_history.csv",
+        "current": {
+          "text": "apim_subscription_keys_history.csv",
+          "value": "apim_subscription_keys_history.csv"
+        },
+        "hide": 2
+      },
+      {
+        "name": "trend_blob",
+        "label": "Blob andamento",
+        "type": "textbox",
+        "query": "apim_rotation_trend.csv",
+        "current": {
+          "text": "apim_rotation_trend.csv",
+          "value": "apim_rotation_trend.csv"
+        },
+        "hide": 2
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Stato attuale (subscription attive, rotazione da ROTATION_SINCE)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Subscription attive",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^subscription_name$/"
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "% ruotate",
+      "description": "Subscription attive con primary E secondary nuove da rotation_since.",
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "mean"
+          ],
+          "fields": "/^rotated_flag$/"
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Da ruotare",
+      "description": "",
+      "gridPos": {
+        "x": 9,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              },
+              {
+                "fieldName": "rotation_status",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "da_ruotare"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^subscription_name$/"
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Parziali (solo una chiave)",
+      "description": "",
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              },
+              {
+                "fieldName": "rotation_status",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "parziale"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^subscription_name$/"
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Ultimo run del job",
+      "description": "Il job gira ogni ora: se questo valore supera ~1 ora, il job non sta girando.",
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 5
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "max"
+          ],
+          "fields": "/^exported_at$/"
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "piechart",
+      "title": "Distribuzione stato",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "rotation_status": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "subscription_name": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^subscription_name \\(count\\)$/"
+        },
+        "pieType": "donut",
+        "displayLabels": [
+          "value"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "Stato per istanza APIM",
+      "description": "",
+      "gridPos": {
+        "x": 8,
+        "y": 6,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "apim_service": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "rotation_status": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "subscription_name": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "rotation_status",
+            "rowField": "apim_service",
+            "valueField": "subscription_name (count)",
+            "emptyValue": "zero"
+          }
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "auto",
+        "barWidth": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ruotata"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parziale"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "da_ruotare"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Subscription attive non ancora ruotate",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${status_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_status",
+              "text": "rotation_status",
+              "type": "string"
+            },
+            {
+              "selector": "rotated_flag",
+              "text": "rotated_flag",
+              "type": "number"
+            },
+            {
+              "selector": "last_primary_rotation",
+              "text": "last_primary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "last_secondary_rotation",
+              "text": "last_secondary_rotation",
+              "type": "timestamp"
+            },
+            {
+              "selector": "rotation_since",
+              "text": "rotation_since",
+              "type": "timestamp"
+            },
+            {
+              "selector": "exported_at",
+              "text": "exported_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "state",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "active"
+                  }
+                }
+              },
+              {
+                "fieldName": "rotation_status",
+                "config": {
+                  "id": "notEqual",
+                  "options": {
+                    "value": "ruotata"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "rotated_flag": true,
+              "rotation_since": true,
+              "exported_at": true,
+              "resource_group": true,
+              "owner_id": true
+            },
+            "indexByName": {}
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "rotation_status",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "count"
+          ],
+          "fields": [
+            "subscription_name"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true,
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rotation_status"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ruotata": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "parziale": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "da_ruotare": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Andamento nel tempo (un punto per run orario)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Avanzamento rotazione - tutte le istanze",
+      "description": "Subscription attive per stato (area impilata) e % ruotate (linea, asse destro).",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${trend_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "run_at",
+              "text": "run_at",
+              "type": "timestamp"
+            },
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "active",
+              "text": "active",
+              "type": "number"
+            },
+            {
+              "selector": "ruotate",
+              "text": "ruotate",
+              "type": "number"
+            },
+            {
+              "selector": "parziali",
+              "text": "parziali",
+              "type": "number"
+            },
+            {
+              "selector": "da_ruotare",
+              "text": "da_ruotare",
+              "type": "number"
+            },
+            {
+              "selector": "rotated_pct",
+              "text": "rotated_pct",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "apim_service",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "TUTTE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "apim_service": true,
+              "active": true
+            },
+            "indexByName": {}
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "spanNulls": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ruotate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "parziali"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "da_ruotare"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rotated_pct"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "displayName",
+                "value": "% ruotate"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "B"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "% ruotate per istanza APIM",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 26,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${trend_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "run_at",
+              "text": "run_at",
+              "type": "timestamp"
+            },
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "active",
+              "text": "active",
+              "type": "number"
+            },
+            {
+              "selector": "ruotate",
+              "text": "ruotate",
+              "type": "number"
+            },
+            {
+              "selector": "parziali",
+              "text": "parziali",
+              "type": "number"
+            },
+            {
+              "selector": "da_ruotare",
+              "text": "da_ruotare",
+              "type": "number"
+            },
+            {
+              "selector": "rotated_pct",
+              "text": "rotated_pct",
+              "type": "number"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "apim_service",
+                "config": {
+                  "id": "notEqual",
+                  "options": {
+                    "value": "TUTTE"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "active": true,
+              "ruotate": true,
+              "parziali": true,
+              "da_ruotare": true
+            },
+            "indexByName": {}
+          }
+        },
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "apim_service"
+            ],
+            "keepFields": false
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Storico eventi di creazione / rigenerazione (cumulativo)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Eventi per tipo",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 12,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "event": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "subscription_name": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/^subscription_name \\(count\\)$/"
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "created"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "regenerated_primary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "regenerated_secondary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "updated"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Subscription rigenerate almeno una volta",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "event",
+                "config": {
+                  "id": "notEqual",
+                  "options": {
+                    "value": "created"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "distinctCount"
+          ],
+          "fields": "/^subscription_name$/"
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Storico disponibile dal",
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 36,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "min"
+          ],
+          "fields": "/^event_timestamp$/"
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsLocalNoDateIfToday"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Ultimo evento",
+      "description": "",
+      "gridPos": {
+        "x": 20,
+        "y": 36,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "max"
+          ],
+          "fields": "/^event_timestamp$/"
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "barchart",
+      "title": "Eventi per giorno",
+      "description": "Richiede Grafana >= 10.1 (trasformazione Format time).",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 16,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "formatTime",
+          "options": {
+            "timeField": "event_timestamp",
+            "outputFormat": "YYYY-MM-DD",
+            "useTimezone": true
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "event_timestamp": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "event": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "subscription_name": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "event",
+            "rowField": "event_timestamp",
+            "valueField": "subscription_name (count)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "event_timestamp\\event",
+                "desc": false
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "orientation": "vertical",
+        "stacking": "normal",
+        "showValue": "never",
+        "xField": "event_timestamp\\event",
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 50,
+        "barWidth": 0.8,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "created"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "regenerated_primary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "regenerated_secondary"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "updated"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "type": "barchart",
+      "title": "Rigenerazioni per autore (caller)",
+      "description": "Le creazioni non hanno caller (la data viene da APIM, non dall'Activity Log).",
+      "gridPos": {
+        "x": 16,
+        "y": 40,
+        "w": 8,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "event",
+                "config": {
+                  "id": "notEqual",
+                  "options": {
+                    "value": "created"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "caller": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "subscription_name": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "subscription_name (count)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "barWidth": 0.7,
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "displayName": "Eventi",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Storico eventi (più recenti prima)",
+      "description": "first_seen_at = run del job che ha rilevato l'evento per la prima volta.",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "${ds}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "${ds}"
+          },
+          "type": "csv",
+          "source": "azure-blob",
+          "azContainerName": "${container}",
+          "azBlobName": "${history_blob}",
+          "parser": "backend",
+          "format": "table",
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "apim_service",
+              "text": "apim_service",
+              "type": "string"
+            },
+            {
+              "selector": "resource_group",
+              "text": "resource_group",
+              "type": "string"
+            },
+            {
+              "selector": "subscription_name",
+              "text": "subscription_name",
+              "type": "string"
+            },
+            {
+              "selector": "display_name",
+              "text": "display_name",
+              "type": "string"
+            },
+            {
+              "selector": "scope",
+              "text": "scope",
+              "type": "string"
+            },
+            {
+              "selector": "owner_id",
+              "text": "owner_id",
+              "type": "string"
+            },
+            {
+              "selector": "owner_name",
+              "text": "owner_name",
+              "type": "string"
+            },
+            {
+              "selector": "owner_email",
+              "text": "owner_email",
+              "type": "string"
+            },
+            {
+              "selector": "state",
+              "text": "state",
+              "type": "string"
+            },
+            {
+              "selector": "created_date",
+              "text": "created_date",
+              "type": "timestamp"
+            },
+            {
+              "selector": "event",
+              "text": "event",
+              "type": "string"
+            },
+            {
+              "selector": "event_timestamp",
+              "text": "event_timestamp",
+              "type": "timestamp"
+            },
+            {
+              "selector": "caller",
+              "text": "caller",
+              "type": "string"
+            },
+            {
+              "selector": "primary_key_fingerprint",
+              "text": "primary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "secondary_key_fingerprint",
+              "text": "secondary_key_fingerprint",
+              "type": "string"
+            },
+            {
+              "selector": "first_seen_at",
+              "text": "first_seen_at",
+              "type": "timestamp"
+            }
+          ],
+          "filters": []
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "resource_group": true,
+              "created_date": true,
+              "owner_id": true
+            },
+            "indexByName": {
+              "event_timestamp": 0,
+              "event": 1,
+              "apim_service": 2,
+              "subscription_name": 3,
+              "display_name": 4,
+              "owner_name": 5,
+              "owner_email": 6,
+              "caller": 7
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "event_timestamp",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "count"
+          ],
+          "fields": [
+            "subscription_name"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true,
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "event"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "created": {
+                        "color": "blue",
+                        "index": 0
+                      },
+                      "regenerated_primary": {
+                        "color": "green",
+                        "index": 1
+                      },
+                      "regenerated_secondary": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "updated": {
+                        "color": "yellow",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
