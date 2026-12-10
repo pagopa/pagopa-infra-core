@@ -43,6 +43,16 @@
         "team": "infra"
       },
       {
+        "name": "[security] APIM subscription key rotation",
+        "cron": "0 0 */12 * * 1-5",
+        "runbook": "azure/export_subscription_keys.py",
+        "run_args": "--rotation-since 2026-11-19 --blob-account-url https://pagopapcloudosa.blob.core.windows.net --blob-container csv-export-subscription-keys",
+        "worker_pool": "generic",
+        "enabled": true,
+        "oncall": false,
+        "team": "infra"
+      },
+      {
         "name": "[acr] Purge old images",
         "cron": "0 0 5 2 * *",
         "runbook": "azure/acr_purge.py",
