@@ -51,6 +51,23 @@ variable "location_short" {
   description = "One of wue, neu"
 }
 
+variable "location_itn" {
+  type        = string
+  description = "italynorth"
+}
+
+variable "location_itn_short" {
+  type = string
+  validation {
+    condition = (
+      length(var.location_itn_short) == 3
+    )
+    error_message = "Length must be 3 chars."
+  }
+  description = "One of wue, neu"
+}
+
+
 ### Network
 
 variable "cidr_subnet_dns_forwarder_backup" {
@@ -162,6 +179,7 @@ variable "logos_backup_retention" {
   default     = 7
   description = "(Optional) Blob backup retention"
 }
+
 
 variable "apim_v2_zones" {
   type        = list(string)

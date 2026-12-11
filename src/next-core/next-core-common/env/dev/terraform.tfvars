@@ -1,9 +1,11 @@
-prefix         = "pagopa"
-env_short      = "d"
-env            = "dev"
-domain         = "core"
-location       = "westeurope"
-location_short = "weu"
+prefix             = "pagopa"
+env_short          = "d"
+env                = "dev"
+domain             = "core"
+location           = "westeurope"
+location_short     = "weu"
+location_itn       = "italynorth"
+location_itn_short = "itn"
 is_feature_enabled = {
   vnet_ita                  = true,
   container_app_tools_cae   = true,
