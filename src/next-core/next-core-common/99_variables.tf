@@ -51,6 +51,7 @@ variable "location_short" {
   description = "One of wue, neu"
 }
 
+
 ### Network
 
 variable "cidr_subnet_dns_forwarder_backup" {
@@ -162,6 +163,7 @@ variable "logos_backup_retention" {
   default     = 7
   description = "(Optional) Blob backup retention"
 }
+
 
 variable "apim_v2_zones" {
   type        = list(string)
