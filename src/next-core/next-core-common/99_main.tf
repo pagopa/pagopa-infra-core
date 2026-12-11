@@ -39,5 +39,5 @@ data "azurerm_client_config" "current" {}
 
 module "__v4__" {
   # v10.57.0
-  source = "git::https://github.com/pagopa/terraform-azurerm-v4?ref=3bbdf2ff0ebba940c11242c9bdd526281c2710ef"
+  source = "git::https://github.com/pagopa/terraform-azurerm-v4?ref=a8f1802e5db6156a176560458b21a720242e2d60"
 }
