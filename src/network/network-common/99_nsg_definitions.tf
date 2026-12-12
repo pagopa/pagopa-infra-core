@@ -112,7 +112,7 @@ locals {
     # inbound rule for vpn kept separated because the structure is different and terraform gives error if kept in the same list
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_subnet_to_postgres] : [],
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_gateway_to_postgres] : [],
-
+    var.enabled_features.icinga_to_posgres ? [local.nsg_rule_library.allow_icinga_spoke_itn_to_postgres] : [],
     var.enabled_features.all_vnet_database_access ? [] : [local.nsg_rule_library.deny_from_all_vnet]
 
   )
@@ -130,6 +130,7 @@ locals {
     # inbound rule for vpn kept separated because the structure is different and terraform gives error if kept in the same list
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_subnet_to_postgres] : [],
     var.enabled_features.vpn_database_access ? [local.nsg_rule_library.allow_vpn_gateway_to_postgres] : [],
+    var.enabled_features.icinga_to_posgres ? [local.nsg_rule_library.allow_icinga_spoke_itn_to_postgres] : [],
     var.enabled_features.all_vnet_database_access ? [] : [local.nsg_rule_library.deny_from_all_vnet]
   )
 
@@ -307,6 +308,14 @@ locals {
       source_subnet_name      = "pagopa-${var.env_short}-itn-core-spoke-tools-cae-subnet"
       source_subnet_vnet_name = "pagopa-${var.env_short}-itn-spoke-tools-vnet"
       description             = "Allow gh runner itn to access PostgreSQL"
+    }
+    allow_icinga_spoke_itn_to_postgres = {
+      name                    = "AllowIcingaSpokeItnPostgreSQL"
+      priority                = 560
+      target_service          = "postgresql"
+      source_subnet_name      = "pagopa-${var.env_short}-itn-cpm-spoke-tools-vm-icinga-snet"
+      source_subnet_vnet_name = "pagopa-${var.env_short}-itn-spoke-tools-vnet"
+      description             = "Allow icinga itn to access PostgreSQL"
     }
     allow_all_to_postgres = {
       name                    = "AllowPostgreSQL"
