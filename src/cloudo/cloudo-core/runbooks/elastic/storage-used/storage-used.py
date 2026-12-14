@@ -1,0 +1,173 @@
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+
+ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
+ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
+DAY_MS = 86_400_000
+
+# strips the ".ds-" prefix and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes
+DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-\d{4}\.\d{2}\.\d{2}-\d+$")
+
+
+def dataset_of(index):
+  match = DATASET_RE.match(index)
+  return match.group("dataset") if match else index
+
+
+def index_day(creation_date_ms):
+  return datetime.fromtimestamp(creation_date_ms / 1000, timezone.utc).date().isoformat()
+
+
+def compute_window(now_ms, newest_recorded_ms, window_days):
+  """Return (window start in ms, whether missed runs forced a wider window than window_days)."""
+  min_window_ms = window_days * DAY_MS
+  gap_ms = now_ms - newest_recorded_ms if newest_recorded_ms is not None else 0
+  return now_ms - max(min_window_ms, gap_ms), gap_ms > min_window_ms
+
+
+def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now):
+  """Build the records of the rolled-over indexes not analyzed yet.
+
+  explain_phases(names) must return {index: ILM phase or None}; it is called only for new indexes.
+  """
+  new_rows = [
+    row for row in candidates
+    if int(row["creation.date"]) >= since_ms and row["index"] not in analyzed
+  ]
+  if not new_rows:
+    return []
+  phases = explain_phases([row["index"] for row in new_rows])
+  return [
+    {
+      "index": row["index"],
+      "dataset": dataset_of(row["index"]),
+      "day": index_day(int(row["creation.date"])),
+      "size_bytes": int(row["dataset.size"]),
+      "docs": int(row["docsCount"]),
+      "@timestamp": now.isoformat(),
+    }
+    for row in new_rows
+    if phases.get(row["index"]) not in (None, "hot")
+  ]
+
+
+class ElasticError(Exception):
+  pass
+
+
+def _check(response, what):
+  if response.status_code != 200:
+    raise ElasticError(f"{what} failed: {response.status_code} - {response.text}")
+  return response.json()
+
+
+def run(session, base_url, config, now):
+  """Collect the statistics of the new rolled-over indexes and store them. Returns the exit code."""
+  dest = config["dest"]
+  now_ms = int(now.timestamp() * 1000)
+  try:
+    newest = _check(
+      session.post(f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "@timestamp"}}}}),
+      "newest record lookup",
+    )["aggregations"]["newest"]["value"]
+    since_ms, gap_exceeded = compute_window(now_ms, int(newest) if newest is not None else None, config["window_days"])
+    if gap_exceeded:
+      print(f"[WARN] last run is older than {config['window_days']} days, widening the window")
+
+    hits = _check(
+      session.post(
+        f"{base_url}/{dest}/_search",
+        json={"size": 10000, "_source": ["index"], "query": {"range": {"day": {"gte": index_day(since_ms)}}}},
+      ),
+      "analyzed indexes lookup",
+    )["hits"]["hits"]
+    analyzed = {hit["_source"]["index"] for hit in hits}
+
+    candidates = _check(
+      session.get(
+        f"{base_url}/_cat/indices/{config['patterns']}",
+        params={
+          "format": "json",
+          "expand_wildcards": "all",
+          "bytes": "b",
+          "h": "index,docsCount,creation.date,dataset.size",
+          "s": "creation.date:desc",
+        },
+      ),
+      "index listing",
+    )
+
+    def explain_phases(names):
+      phases = {}
+      for i in range(0, len(names), 50):
+        chunk = names[i:i + 50]
+        indices = _check(session.get(f"{base_url}/{','.join(chunk)}/_ilm/explain"), "ILM explain")["indices"]
+        phases.update({name: info.get("phase") for name, info in indices.items()})
+      return phases
+
+    records = select_rolled_over(candidates, analyzed, since_ms, explain_phases, now)
+    print(f"[INFO] {len(records)} new rolled-over indexes to record")
+    if not records:
+      return 0
+
+    lines = []
+    for record in records:
+      lines.append(json.dumps({"index": {"_index": dest, "_id": record["index"]}}))
+      lines.append(json.dumps(record))
+    result = _check(
+      session.post(f"{base_url}/_bulk", data="\n".join(lines) + "\n", headers={"Content-Type": "application/x-ndjson"}),
+      "bulk write",
+    )
+    if result.get("errors"):
+      print(f"[ERROR] bulk write had failing items: {json.dumps(result)[:2000]}")
+      return 1
+  except ElasticError as e:
+    print(f"[ERROR] {e}")
+    return 1
+  return 0
+
+
+class ElasticSession:
+  """requests wrapper that adds the API key and a timeout to every call."""
+
+  def __init__(self, api_key):
+    import requests
+    self._requests = requests
+    self._headers = {"Authorization": f"ApiKey {api_key}"}
+
+  def get(self, url, **kwargs):
+    kwargs["headers"] = {**self._headers, **kwargs.get("headers", {})}
+    return self._requests.get(url, timeout=60, **kwargs)
+
+  def post(self, url, **kwargs):
+    kwargs["headers"] = {**self._headers, **kwargs.get("headers", {})}
+    return self._requests.post(url, timeout=60, **kwargs)
+
+
+def get_runbook_secrets():
+  from azure.identity import DefaultAzureCredential
+  from azure.keyvault.secrets import SecretClient
+  kv_uri = f"https://pagopa-{os.environ.get('CLOUDO_ENVIRONMENT_SHORT', 'p')}-itn-cloudo-kv.vault.azure.net"
+  kv_client = SecretClient(vault_url=kv_uri, credential=DefaultAzureCredential())
+  return {
+    ELASTIC_API_KEY_SECRET_NAME: kv_client.get_secret(ELASTIC_API_KEY_SECRET_NAME).value,
+    ELASTIC_BASE_URL_SECRET_NAME: kv_client.get_secret(ELASTIC_BASE_URL_SECRET_NAME).value,
+  }
+
+
+def main():
+  config = {
+    "patterns": os.environ.get("STORAGE_USED_INDEX_PATTERNS", "traces-*,logs-*"),
+    "window_days": int(os.environ.get("STORAGE_USED_WINDOW_DAYS", "7")),
+    "dest": os.environ.get("STORAGE_USED_DESTINATION_INDEX", "index-storage-stats"),
+  }
+  secrets = get_runbook_secrets()
+  session = ElasticSession(secrets[ELASTIC_API_KEY_SECRET_NAME])
+  sys.exit(run(session, secrets[ELASTIC_BASE_URL_SECRET_NAME], config, datetime.now(timezone.utc)))
+
+
+if __name__ == "__main__":
+  main()

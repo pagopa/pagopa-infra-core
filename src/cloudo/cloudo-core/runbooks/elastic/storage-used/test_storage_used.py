@@ -1,0 +1,207 @@
+import importlib.util
+import json
+import pathlib
+from datetime import datetime, timezone
+
+import pytest
+
+_spec = importlib.util.spec_from_file_location(
+    "storage_used", pathlib.Path(__file__).with_name("storage-used.py")
+)
+su = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(su)
+
+DAY_MS = 86_400_000
+NOW = datetime(2026, 12, 9, 0, 30, tzinfo=timezone.utc)
+NOW_MS = int(NOW.timestamp() * 1000)
+
+# rows shaped like the documented _cat/indices response (bytes=b)
+ROW_07 = {
+    "index": ".ds-traces-apm-pagopa.prod-2026.12.07-002115",
+    "docsCount": "64201721",
+    "creation.date": "1796645377636",  # 2026-12-07T12:09:37Z
+    "dataset.size": "32851636838",
+}
+ROW_08 = {
+    "index": ".ds-traces-apm-pagopa.prod-2026.12.08-002119",
+    "docsCount": "74218566",
+    "creation.date": "1796732377711",  # 2026-12-08T12:19:37Z
+    "dataset.size": "37902836531",
+}
+
+
+def phases(mapping):
+    calls = []
+
+    def explain(names):
+        calls.append(list(names))
+        return {n: mapping.get(n) for n in names}
+
+    explain.calls = calls
+    return explain
+
+
+def test_rolled_over_index_becomes_a_record():
+    explain = phases({ROW_07["index"]: "warm"})
+    records = su.select_rolled_over([ROW_07], set(), 0, explain, NOW)
+    assert records == [
+        {
+            "index": ".ds-traces-apm-pagopa.prod-2026.12.07-002115",
+            "dataset": "traces-apm-pagopa.prod",
+            "day": "2026-12-07",
+            "size_bytes": 32851636838,
+            "docs": 64201721,
+            "@timestamp": "2026-12-09T00:30:00+00:00",
+        }
+    ]
+
+
+def test_hot_and_unmanaged_indexes_are_not_recorded():
+    explain = phases({ROW_07["index"]: "hot", ROW_08["index"]: None})
+    assert su.select_rolled_over([ROW_07, ROW_08], set(), 0, explain, NOW) == []
+
+
+def test_analyzed_indexes_are_not_sent_to_elasticsearch_again():
+    explain = phases({ROW_08["index"]: "warm"})
+    records = su.select_rolled_over(
+        [ROW_07, ROW_08], {ROW_07["index"]}, 0, explain, NOW
+    )
+    assert [r["index"] for r in records] == [ROW_08["index"]]
+    assert explain.calls == [[ROW_08["index"]]]
+
+
+def test_no_ilm_call_when_nothing_is_left_to_check():
+    explain = phases({})
+    assert su.select_rolled_over([ROW_07], {ROW_07["index"]}, 0, explain, NOW) == []
+    assert explain.calls == []
+
+
+def test_indexes_older_than_the_window_are_ignored():
+    explain = phases({ROW_07["index"]: "warm", ROW_08["index"]: "warm"})
+    since_ms = 1796700000000  # between the two creation dates
+    records = su.select_rolled_over([ROW_07, ROW_08], set(), since_ms, explain, NOW)
+    assert [r["index"] for r in records] == [ROW_08["index"]]
+
+
+def test_day_comes_from_creation_date_in_utc_not_from_the_name():
+    late = dict(ROW_07, **{"creation.date": "1796687999000"})  # 2026-12-07T23:59:59Z
+    explain = phases({late["index"]: "warm"})
+    (record,) = su.select_rolled_over([late], set(), 0, explain, NOW)
+    assert record["day"] == "2026-12-07"
+    after_midnight = dict(late, **{"creation.date": "1796688001000"})  # 12-08T00:00:01Z
+    explain = phases({after_midnight["index"]: "warm"})
+    (record,) = su.select_rolled_over([after_midnight], set(), 0, explain, NOW)
+    assert record["day"] == "2026-12-08"
+
+
+def test_window_defaults_to_the_configured_days_without_history():
+    since_ms, gap_exceeded = su.compute_window(NOW_MS, None, 7)
+    assert since_ms == NOW_MS - 7 * DAY_MS
+    assert gap_exceeded is False
+
+
+def test_window_stays_at_the_minimum_after_a_recent_run():
+    since_ms, gap_exceeded = su.compute_window(NOW_MS, NOW_MS - DAY_MS, 7)
+    assert since_ms == NOW_MS - 7 * DAY_MS
+    assert gap_exceeded is False
+
+
+def test_window_grows_to_cover_a_gap_of_missed_runs_and_flags_it():
+    since_ms, gap_exceeded = su.compute_window(NOW_MS, NOW_MS - 10 * DAY_MS, 7)
+    assert since_ms == NOW_MS - 10 * DAY_MS
+    assert gap_exceeded is True
+
+
+class FakeResponse:
+    def __init__(self, body, status=200):
+        self.status_code = status
+        self._body = body
+        self.text = json.dumps(body)
+
+    def json(self):
+        return self._body
+
+
+class FakeElastic:
+    """Fakes the Elasticsearch HTTP API with the response shapes of the real one."""
+
+    def __init__(self, cat_rows, phases, newest_ms=None, recorded=(), bulk_errors=False, ilm_status=200):
+        self.cat_rows = cat_rows
+        self.phases = phases
+        self.newest_ms = newest_ms
+        self.recorded = list(recorded)
+        self.bulk_errors = bulk_errors
+        self.ilm_status = ilm_status
+        self.requests = []
+        self.bulk_docs = []
+
+    def get(self, url, **kwargs):
+        self.requests.append(("GET", url, kwargs))
+        if "/_cat/indices/" in url:
+            return FakeResponse(self.cat_rows)
+        if url.endswith("/_ilm/explain"):
+            if self.ilm_status != 200:
+                return FakeResponse({"error": "boom"}, self.ilm_status)
+            names = url[: -len("/_ilm/explain")].rsplit("/", 1)[-1].split(",")
+            return FakeResponse(
+                {"indices": {n: {"index": n, "managed": self.phases.get(n) is not None, "phase": self.phases.get(n)} for n in names}}
+            )
+        raise AssertionError(f"unexpected GET {url}")
+
+    def post(self, url, **kwargs):
+        self.requests.append(("POST", url, kwargs))
+        if url.endswith("/_search"):
+            body = kwargs["json"]
+            if body.get("size") == 0:
+                value = self.newest_ms
+                return FakeResponse({"aggregations": {"newest": {"value": value}}})
+            return FakeResponse({"hits": {"hits": [{"_source": {"index": n}} for n in self.recorded]}})
+        if url.endswith("/_bulk"):
+            lines = [json.loads(line) for line in kwargs["data"].strip().split("\n")]
+            self.bulk_docs = lines[1::2]
+            self.bulk_actions = lines[0::2]
+            return FakeResponse({"errors": self.bulk_errors, "items": []})
+        raise AssertionError(f"unexpected POST {url}")
+
+
+CONFIG = {"patterns": "traces-*,logs-*", "window_days": 7, "dest": "index-storage-stats"}
+BASE = "https://es.example"
+
+
+def run(es):
+    return su.run(es, BASE, CONFIG, NOW)
+
+
+def test_run_indexes_only_rolled_over_indexes_by_name():
+    es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "hot"})
+    assert run(es) == 0
+    assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"]]
+    assert es.bulk_actions == [{"index": {"_index": "index-storage-stats", "_id": ROW_07["index"]}}]
+
+
+def test_run_asks_for_hidden_backing_indexes_with_byte_sizes():
+    es = FakeElastic([], {})
+    assert run(es) == 0
+    (_, url, kwargs), = [r for r in es.requests if "/_cat/indices/" in r[1]]
+    assert url.endswith("/_cat/indices/traces-*,logs-*")
+    assert kwargs["params"]["expand_wildcards"] == "all"
+    assert kwargs["params"]["bytes"] == "b"
+    assert not es.bulk_docs
+
+
+def test_run_does_not_query_ilm_for_already_recorded_indexes():
+    es = FakeElastic([ROW_07], {ROW_07["index"]: "warm"}, recorded=[ROW_07["index"]])
+    assert run(es) == 0
+    assert not [r for r in es.requests if r[1].endswith("/_ilm/explain")]
+    assert not es.bulk_docs
+
+
+def test_run_fails_when_ilm_explain_fails():
+    es = FakeElastic([ROW_07], {}, ilm_status=500)
+    assert run(es) == 1
+    assert not es.bulk_docs
+
+
+def test_run_fails_when_a_bulk_item_fails():
+    es = FakeElastic([ROW_07], {ROW_07["index"]: "warm"}, bulk_errors=True)
+    assert run(es) == 1

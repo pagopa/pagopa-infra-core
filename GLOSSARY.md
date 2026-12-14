@@ -1,0 +1,29 @@
+# Elastic Index Storage Statistics
+
+Daily statistics on the size and document count of Elasticsearch trace and log indexes, kept so dashboards and alerts can track storage growth.
+
+## Language
+
+**Rolled-over index**:
+An index that has left the hot phase after a rollover, so its size no longer grows. It is not closed in Elasticsearch terms.
+_Avoid_: Closed index, old index
+
+**Write index**:
+The index currently receiving new data for a data stream; it is not yet a **Rolled-over index**.
+_Avoid_: Hot index, current index
+
+**Analyzed index**:
+A **Rolled-over index** whose statistics have already been recorded, so Elasticsearch is not queried for it again.
+_Avoid_: Processed index
+
+**Index statistics record**:
+The recorded statistics of one **Rolled-over index**: name, primary size, document count and timestamp.
+_Avoid_: Metric, snapshot
+
+**Index day**:
+The calendar date (year, month, day, no time) of an index's creation date. It is not taken from the date in the index name.
+_Avoid_: Index date
+
+**Daily total**:
+The sum of the **Index statistics records** of all **Rolled-over indexes** that share the same **Index day**.
+_Avoid_: Daily size
