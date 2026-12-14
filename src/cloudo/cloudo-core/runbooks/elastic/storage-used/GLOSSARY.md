@@ -35,3 +35,7 @@ _Avoid_: Environment suffix
 **Clean name**:
 The short name of an index: `traces` for trace indexes, or the service for log indexes, without prefixes, **Namespace** and rollover suffix.
 _Avoid_: Short name, dataset
+
+**Stats data stream**:
+The Elasticsearch data stream, one per **Namespace** and named `stats-cluster-<namespace>`, that holds the **Index statistics records**.
+_Avoid_: Stats index, destination index

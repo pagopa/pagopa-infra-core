@@ -114,14 +114,18 @@ def run(session, base_url, config, now):
 
     analyzed = set()
     if not dest_missing:
-      hits = _check(
+      buckets = _check(
         session.post(
           f"{base_url}/{dest}/_search",
-          json={"size": 10000, "_source": ["index"], "query": {"range": {"day": {"gte": index_day(since_ms)}}}},
+          json={
+            "size": 0,
+            "query": {"range": {"day": {"gte": index_day(since_ms)}}},
+            "aggs": {"names": {"terms": {"field": "index", "size": 10000}}},
+          },
         ),
         "analyzed indexes lookup",
-      )["hits"]["hits"]
-      analyzed = {hit["_source"]["index"] for hit in hits}
+      )["aggregations"]["names"]["buckets"]
+      analyzed = {bucket["key"] for bucket in buckets}
     debug(f"{len(analyzed)} indexes already analyzed")
 
     candidates = _check(
@@ -157,7 +161,7 @@ def run(session, base_url, config, now):
     debug(f"bulk indexing {len(records)} records into {dest}")
     lines = []
     for record in records:
-      lines.append(json.dumps({"index": {"_index": dest, "_id": record["index"]}}))
+      lines.append(json.dumps({"create": {"_index": dest, "_id": record["index"]}}))
       lines.append(json.dumps(record))
     result = _check(
       session.post(f"{base_url}/_bulk", data="\n".join(lines) + "\n", headers={"Content-Type": "application/x-ndjson"}),
@@ -166,6 +170,8 @@ def run(session, base_url, config, now):
     if result.get("errors"):
       print(f"[ERROR] bulk write had failing items: {json.dumps(result)[:2000]}")
       return 1
+    # without a matching data stream index template the bulk write silently creates a plain index
+    _check(session.get(f"{base_url}/_data_stream/{dest}"), f"data stream {dest} check")
   except ElasticError as e:
     print(f"[ERROR] {e}")
     return 1
@@ -215,7 +221,7 @@ def build_config(env):
     "namespace": namespace,
     "patterns": ",".join(f"{prefix}-*-{namespace}" for prefix in prefixes),
     "window_days": int(env.get("STORAGE_USED_WINDOW_DAYS", "7")),
-    "dest": env.get("STORAGE_USED_DESTINATION_INDEX", f"index-storage-stats-{namespace}"),
+    "dest": env.get("STORAGE_USED_DATA_STREAM", f"stats-cluster-{namespace}"),
   }
 
 

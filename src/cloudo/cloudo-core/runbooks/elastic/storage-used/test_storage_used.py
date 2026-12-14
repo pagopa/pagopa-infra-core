@@ -142,7 +142,7 @@ class FakeResponse:
 class FakeElastic:
     """Fakes the Elasticsearch HTTP API with the response shapes of the real one."""
 
-    def __init__(self, cat_rows, phases, newest_ms=None, recorded=(), bulk_errors=False, ilm_status=200, dest_missing=False):
+    def __init__(self, cat_rows, phases, newest_ms=None, recorded=(), bulk_errors=False, ilm_status=200, dest_missing=False, data_stream_created=True):
         self.cat_rows = cat_rows
         self.phases = phases
         self.newest_ms = newest_ms
@@ -150,6 +150,7 @@ class FakeElastic:
         self.bulk_errors = bulk_errors
         self.ilm_status = ilm_status
         self.dest_missing = dest_missing
+        self.data_stream_created = data_stream_created
         self.requests = []
         self.bulk_docs = []
 
@@ -164,6 +165,8 @@ class FakeElastic:
             return FakeResponse(
                 {"indices": {n: {"index": n, "managed": self.phases.get(n) is not None, "phase": self.phases.get(n)} for n in names}}
             )
+        if "/_data_stream/" in url:
+            return FakeResponse({"data_streams": []}, 200 if self.data_stream_created else 404)
         raise AssertionError(f"unexpected GET {url}")
 
     def post(self, url, **kwargs):
@@ -172,10 +175,10 @@ class FakeElastic:
             if self.dest_missing:
                 return FakeResponse({"error": {"type": "index_not_found_exception"}}, 404)
             body = kwargs["json"]
-            if body.get("size") == 0:
-                value = self.newest_ms
-                return FakeResponse({"aggregations": {"newest": {"value": value}}})
-            return FakeResponse({"hits": {"hits": [{"_source": {"index": n}} for n in self.recorded]}})
+            if "newest" in body["aggs"]:
+                return FakeResponse({"aggregations": {"newest": {"value": self.newest_ms}}})
+            buckets = [{"key": n, "doc_count": 1} for n in self.recorded]
+            return FakeResponse({"aggregations": {"names": {"buckets": buckets}}})
         if url.endswith("/_bulk"):
             lines = [json.loads(line) for line in kwargs["data"].strip().split("\n")]
             self.bulk_docs = lines[1::2]
@@ -184,7 +187,7 @@ class FakeElastic:
         raise AssertionError(f"unexpected POST {url}")
 
 
-CONFIG = {"patterns": "traces-*-pagopa.prod,logs-*-pagopa.prod", "window_days": 7, "dest": "index-storage-stats-pagopa.prod", "namespace": NS}
+CONFIG = {"patterns": "traces-*-pagopa.prod,logs-*-pagopa.prod", "window_days": 7, "dest": "stats-cluster-pagopa.prod", "namespace": NS}
 BASE = "https://es.example"
 
 
@@ -196,7 +199,7 @@ def test_run_indexes_only_rolled_over_indexes_by_name():
     es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "hot"})
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"]]
-    assert es.bulk_actions == [{"index": {"_index": "index-storage-stats-pagopa.prod", "_id": ROW_07["index"]}}]
+    assert es.bulk_actions == [{"create": {"_index": "stats-cluster-pagopa.prod", "_id": ROW_07["index"]}}]
 
 
 def test_run_asks_for_hidden_backing_indexes_with_byte_sizes():
@@ -237,7 +240,7 @@ def test_config_is_scoped_to_the_namespace_of_the_running_environment():
     config = su.build_config({"CLOUDO_ENVIRONMENT": "dev"})
     assert config["namespace"] == "pagopa.dev"
     assert config["patterns"] == "traces-*-pagopa.dev,logs-*-pagopa.dev"
-    assert config["dest"] == "index-storage-stats-pagopa.dev"
+    assert config["dest"] == "stats-cluster-pagopa.dev"
 
 
 def test_config_honours_platform_prefixes_and_destination_overrides():
@@ -246,7 +249,7 @@ def test_config_honours_platform_prefixes_and_destination_overrides():
             "CLOUDO_ENVIRONMENT": "uat",
             "STORAGE_USED_PLATFORM": "other",
             "STORAGE_USED_STREAM_PREFIXES": "logs",
-            "STORAGE_USED_DESTINATION_INDEX": "custom",
+            "STORAGE_USED_DATA_STREAM": "custom",
             "STORAGE_USED_WINDOW_DAYS": "3",
         }
     )
@@ -256,3 +259,8 @@ def test_config_honours_platform_prefixes_and_destination_overrides():
 def test_config_requires_the_environment():
     with pytest.raises(ValueError):
         su.build_config({})
+
+
+def test_run_fails_when_the_destination_did_not_become_a_data_stream():
+    es = FakeElastic([ROW_07], {ROW_07["index"]: "warm"}, dest_missing=True, data_stream_created=False)
+    assert run(es) == 1
