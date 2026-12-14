@@ -131,20 +131,25 @@ def run(session, base_url, config, now):
 
 
 class ElasticSession:
-  """requests wrapper that adds the API key and a timeout to every call."""
+  """requests wrapper that adds the API key and a timeout, and reports network errors as ElasticError."""
 
   def __init__(self, api_key):
     import requests
     self._requests = requests
     self._headers = {"Authorization": f"ApiKey {api_key}"}
 
-  def get(self, url, **kwargs):
+  def _send(self, method, url, **kwargs):
     kwargs["headers"] = {**self._headers, **kwargs.get("headers", {})}
-    return self._requests.get(url, timeout=60, **kwargs)
+    try:
+      return getattr(self._requests, method)(url, timeout=60, **kwargs)
+    except self._requests.RequestException as e:
+      raise ElasticError(f"{method.upper()} {url} failed: {e}") from e
+
+  def get(self, url, **kwargs):
+    return self._send("get", url, **kwargs)
 
   def post(self, url, **kwargs):
-    kwargs["headers"] = {**self._headers, **kwargs.get("headers", {})}
-    return self._requests.post(url, timeout=60, **kwargs)
+    return self._send("post", url, **kwargs)
 
 
 def get_runbook_secrets():
