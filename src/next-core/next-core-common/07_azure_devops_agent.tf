@@ -61,10 +61,10 @@ module "azdoa_li_infra" {
   tags = module.tag_config.tags
 }
 
-module "azdoa_li_java_native" {
+module "azdoa_li_large" {
   source              = "./.terraform/modules/__v4__/azure_devops_agent"
   count               = var.is_feature_enabled.azdoa ? 1 : 0
-  name                = "${local.product}-azdoa-vmss-ubuntu-java-native"
+  name                = "${local.product}-azdoa-vmss-ubuntu-large"
   resource_group_name = azurerm_resource_group.azdo_rg[0].name
   subnet_id           = module.azdoa_snet[0].id
   subscription_id     = data.azurerm_subscription.current.subscription_id
