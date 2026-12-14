@@ -29,10 +29,12 @@ SLACK_WEBHOOK_URL = "ndp-activation-slack-webhook"
 
 SWITCH = {
   NDP_INSTANCE_NEXI : {
+    "decoupler-fiscalCodeNoticeNumber-ttl-duration": 64800,
     "enable-nm3-decoupler-switch": True,
     "enable-routing-decoupler-switch": False
   },
   NDP_INSTANCE_PAGOPA : {
+    "decoupler-fiscalCodeNoticeNumber-ttl-duration": 3600,
     "enable-nm3-decoupler-switch": True,
     "enable-routing-decoupler-switch": True
   }
