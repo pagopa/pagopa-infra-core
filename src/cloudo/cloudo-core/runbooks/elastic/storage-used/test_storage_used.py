@@ -125,13 +125,14 @@ class FakeResponse:
 class FakeElastic:
     """Fakes the Elasticsearch HTTP API with the response shapes of the real one."""
 
-    def __init__(self, cat_rows, phases, newest_ms=None, recorded=(), bulk_errors=False, ilm_status=200):
+    def __init__(self, cat_rows, phases, newest_ms=None, recorded=(), bulk_errors=False, ilm_status=200, dest_missing=False):
         self.cat_rows = cat_rows
         self.phases = phases
         self.newest_ms = newest_ms
         self.recorded = list(recorded)
         self.bulk_errors = bulk_errors
         self.ilm_status = ilm_status
+        self.dest_missing = dest_missing
         self.requests = []
         self.bulk_docs = []
 
@@ -151,6 +152,8 @@ class FakeElastic:
     def post(self, url, **kwargs):
         self.requests.append(("POST", url, kwargs))
         if url.endswith("/_search"):
+            if self.dest_missing:
+                return FakeResponse({"error": {"type": "index_not_found_exception"}}, 404)
             body = kwargs["json"]
             if body.get("size") == 0:
                 value = self.newest_ms
@@ -205,3 +208,9 @@ def test_run_fails_when_ilm_explain_fails():
 def test_run_fails_when_a_bulk_item_fails():
     es = FakeElastic([ROW_07], {ROW_07["index"]: "warm"}, bulk_errors=True)
     assert run(es) == 1
+
+
+def test_first_run_without_stats_index_uses_defaults_and_records_everything_in_the_window():
+    es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "warm"}, dest_missing=True)
+    assert run(es) == 0
+    assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"], ROW_08["index"]]

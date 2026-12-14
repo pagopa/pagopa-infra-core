@@ -83,23 +83,31 @@ def run(session, base_url, config, now):
   now_ms = int(now.timestamp() * 1000)
   debug(f"start: base_url={base_url} config={config} now={now.isoformat()}")
   try:
-    newest = _check(
-      session.post(f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "@timestamp"}}}}),
-      "newest record lookup",
-    )["aggregations"]["newest"]["value"]
+    newest_response = session.post(
+      f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "@timestamp"}}}}
+    )
+    # first run: the destination index does not exist yet, so there is no history
+    dest_missing = newest_response.status_code == 404
+    if dest_missing:
+      print(f"[INFO] destination index {dest} not found, using default values")
+      newest = None
+    else:
+      newest = _check(newest_response, "newest record lookup")["aggregations"]["newest"]["value"]
     since_ms, gap_exceeded = compute_window(now_ms, int(newest) if newest is not None else None, config["window_days"])
     debug(f"newest recorded @timestamp={newest}, window starts at {since_ms} ({index_day(since_ms)})")
     if gap_exceeded:
       print(f"[WARN] last run is older than {config['window_days']} days, widening the window")
 
-    hits = _check(
-      session.post(
-        f"{base_url}/{dest}/_search",
-        json={"size": 10000, "_source": ["index"], "query": {"range": {"day": {"gte": index_day(since_ms)}}}},
-      ),
-      "analyzed indexes lookup",
-    )["hits"]["hits"]
-    analyzed = {hit["_source"]["index"] for hit in hits}
+    analyzed = set()
+    if not dest_missing:
+      hits = _check(
+        session.post(
+          f"{base_url}/{dest}/_search",
+          json={"size": 10000, "_source": ["index"], "query": {"range": {"day": {"gte": index_day(since_ms)}}}},
+        ),
+        "analyzed indexes lookup",
+      )["hits"]["hits"]
+      analyzed = {hit["_source"]["index"] for hit in hits}
     debug(f"{len(analyzed)} indexes already analyzed")
 
     candidates = _check(
