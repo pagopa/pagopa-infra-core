@@ -14,6 +14,7 @@ Same conventions as `ilm-stuck.py`: the Elastic API key and base URL come from t
 | --- | --- | --- |
 | `STORAGE_USED_INDEX_PATTERNS` | `traces-*,logs-*` | Data streams to analyze; use `expand_wildcards=all` because `.ds-*` backing indexes are hidden |
 | `STORAGE_USED_WINDOW_DAYS` | `7` | Minimum look-back window |
+| `STORAGE_USED_DEBUG` | off | Set to `true` to print `[DEBUG]` lines (calls, window, per-index decisions) |
 | `STORAGE_USED_DESTINATION_INDEX` | `index-storage-stats` | Regular index with an explicit mapping, created outside the script (Terraform or manual); the script never creates it |
 
 ## Algorithm

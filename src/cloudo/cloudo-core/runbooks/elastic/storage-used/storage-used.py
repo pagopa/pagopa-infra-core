@@ -12,6 +12,11 @@ DAY_MS = 86_400_000
 DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-\d{4}\.\d{2}\.\d{2}-\d+$")
 
 
+def debug(message):
+  if os.environ.get("STORAGE_USED_DEBUG", "").lower() in ("1", "true", "yes"):
+    print(f"[DEBUG] {message}")
+
+
 def dataset_of(index):
   match = DATASET_RE.match(index)
   return match.group("dataset") if match else index
@@ -33,13 +38,20 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now):
 
   explain_phases(names) must return {index: ILM phase or None}; it is called only for new indexes.
   """
-  new_rows = [
-    row for row in candidates
-    if int(row["creation.date"]) >= since_ms and row["index"] not in analyzed
-  ]
+  new_rows = []
+  for row in candidates:
+    if int(row["creation.date"]) < since_ms:
+      debug(f"skip {row['index']}: older than the window")
+    elif row["index"] in analyzed:
+      debug(f"skip {row['index']}: already analyzed")
+    else:
+      new_rows.append(row)
   if not new_rows:
     return []
   phases = explain_phases([row["index"] for row in new_rows])
+  for row in new_rows:
+    phase = phases.get(row["index"])
+    debug(f"{row['index']}: ILM phase {phase}, {'recorded' if phase not in (None, 'hot') else 'skipped'}")
   return [
     {
       "index": row["index"],
@@ -59,6 +71,7 @@ class ElasticError(Exception):
 
 
 def _check(response, what):
+  debug(f"{what}: HTTP {response.status_code}")
   if response.status_code != 200:
     raise ElasticError(f"{what} failed: {response.status_code} - {response.text}")
   return response.json()
@@ -68,12 +81,14 @@ def run(session, base_url, config, now):
   """Collect the statistics of the new rolled-over indexes and store them. Returns the exit code."""
   dest = config["dest"]
   now_ms = int(now.timestamp() * 1000)
+  debug(f"start: base_url={base_url} config={config} now={now.isoformat()}")
   try:
     newest = _check(
       session.post(f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "@timestamp"}}}}),
       "newest record lookup",
     )["aggregations"]["newest"]["value"]
     since_ms, gap_exceeded = compute_window(now_ms, int(newest) if newest is not None else None, config["window_days"])
+    debug(f"newest recorded @timestamp={newest}, window starts at {since_ms} ({index_day(since_ms)})")
     if gap_exceeded:
       print(f"[WARN] last run is older than {config['window_days']} days, widening the window")
 
@@ -85,6 +100,7 @@ def run(session, base_url, config, now):
       "analyzed indexes lookup",
     )["hits"]["hits"]
     analyzed = {hit["_source"]["index"] for hit in hits}
+    debug(f"{len(analyzed)} indexes already analyzed")
 
     candidates = _check(
       session.get(
@@ -100,10 +116,13 @@ def run(session, base_url, config, now):
       "index listing",
     )
 
+    debug(f"{len(candidates)} candidate indexes listed")
+
     def explain_phases(names):
       phases = {}
       for i in range(0, len(names), 50):
         chunk = names[i:i + 50]
+        debug(f"ILM explain for {len(chunk)} indexes")
         indices = _check(session.get(f"{base_url}/{','.join(chunk)}/_ilm/explain"), "ILM explain")["indices"]
         phases.update({name: info.get("phase") for name, info in indices.items()})
       return phases
@@ -113,6 +132,7 @@ def run(session, base_url, config, now):
     if not records:
       return 0
 
+    debug(f"bulk indexing {len(records)} records into {dest}")
     lines = []
     for record in records:
       lines.append(json.dumps({"index": {"_index": dest, "_id": record["index"]}}))
@@ -170,6 +190,7 @@ def main():
     "dest": os.environ.get("STORAGE_USED_DESTINATION_INDEX", "index-storage-stats"),
   }
   secrets = get_runbook_secrets()
+  debug("secrets retrieved from Key Vault")
   session = ElasticSession(secrets[ELASTIC_API_KEY_SECRET_NAME])
   sys.exit(run(session, secrets[ELASTIC_BASE_URL_SECRET_NAME], config, datetime.now(timezone.utc)))
 
