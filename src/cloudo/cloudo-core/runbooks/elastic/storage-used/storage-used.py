@@ -8,8 +8,8 @@ ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
 ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
 DAY_MS = 86_400_000
 
-# strips the ".ds-" prefix and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes
-DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-\d{4}\.\d{2}\.\d{2}-\d+$")
+# strips the "partial-" (frozen tier) and ".ds-" prefixes and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes
+DATASET_RE = re.compile(r"^(?:partial-)?(?:\.ds-)?(?P<dataset>.+?)-\d{4}\.\d{2}\.\d{2}-\d+$")
 
 
 def debug(message):

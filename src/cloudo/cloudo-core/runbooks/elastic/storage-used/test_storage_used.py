@@ -65,6 +65,8 @@ def test_rolled_over_index_becomes_a_record():
         (".ds-traces-apm-pagopa.prod-2026.12.07-002115", "traces"),
         (".ds-logs-pagopa-node-pagopa.prod-2026.12.07-000012", "pagopa-node"),
         ("logs-gps-pagopa.prod-2026.12.07-000012", "gps"),
+        ("partial-.ds-logs-pagopawispconverter-pagopa.prod-2026.12.07-000012", "pagopawispconverter"),
+        ("partial-.ds-traces-apm-pagopa.prod-2026.12.07-002115", "traces"),
     ],
 )
 def test_clean_name_keeps_only_traces_or_the_service(index, name):
