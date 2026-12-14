@@ -22,8 +22,20 @@ def dataset_of(index):
   return match.group("dataset") if match else index
 
 
+def clean_name(dataset, namespace):
+  """'traces-apm-<ns>' -> 'traces'; 'logs-<service>-<ns>' -> '<service>'."""
+  name = dataset[:-len(f"-{namespace}")] if dataset.endswith(f"-{namespace}") else dataset
+  if name.startswith("traces-"):
+    return "traces"
+  return name[len("logs-"):] if name.startswith("logs-") else name
+
+
+def creation_datetime(creation_date_ms):
+  return datetime.fromtimestamp(creation_date_ms / 1000, timezone.utc)
+
+
 def index_day(creation_date_ms):
-  return datetime.fromtimestamp(creation_date_ms / 1000, timezone.utc).date().isoformat()
+  return creation_datetime(creation_date_ms).date().isoformat()
 
 
 def compute_window(now_ms, newest_recorded_ms, window_days):
@@ -33,7 +45,7 @@ def compute_window(now_ms, newest_recorded_ms, window_days):
   return now_ms - max(min_window_ms, gap_ms), gap_ms > min_window_ms
 
 
-def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now):
+def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, namespace):
   """Build the records of the rolled-over indexes not analyzed yet.
 
   explain_phases(names) must return {index: ILM phase or None}; it is called only for new indexes.
@@ -56,10 +68,12 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now):
     {
       "index": row["index"],
       "dataset": dataset_of(row["index"]),
+      "name": clean_name(dataset_of(row["index"]), namespace),
       "day": index_day(int(row["creation.date"])),
       "size_bytes": int(row["dataset.size"]),
       "docs": int(row["docsCount"]),
-      "@timestamp": now.isoformat(),
+      "@timestamp": creation_datetime(int(row["creation.date"])).isoformat(),
+      "recorded_at": now.isoformat(),
     }
     for row in new_rows
     if phases.get(row["index"]) not in (None, "hot")
@@ -84,7 +98,7 @@ def run(session, base_url, config, now):
   debug(f"start: base_url={base_url} config={config} now={now.isoformat()}")
   try:
     newest_response = session.post(
-      f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "@timestamp"}}}}
+      f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "recorded_at"}}}}
     )
     # first run: the destination index does not exist yet, so there is no history
     dest_missing = newest_response.status_code == 404
@@ -94,7 +108,7 @@ def run(session, base_url, config, now):
     else:
       newest = _check(newest_response, "newest record lookup")["aggregations"]["newest"]["value"]
     since_ms, gap_exceeded = compute_window(now_ms, int(newest) if newest is not None else None, config["window_days"])
-    debug(f"newest recorded @timestamp={newest}, window starts at {since_ms} ({index_day(since_ms)})")
+    debug(f"newest recorded run time={newest}, window starts at {since_ms} ({index_day(since_ms)})")
     if gap_exceeded:
       print(f"[WARN] last run is older than {config['window_days']} days, widening the window")
 
@@ -135,7 +149,7 @@ def run(session, base_url, config, now):
         phases.update({name: info.get("phase") for name, info in indices.items()})
       return phases
 
-    records = select_rolled_over(candidates, analyzed, since_ms, explain_phases, now)
+    records = select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, config["namespace"])
     print(f"[INFO] {len(records)} new rolled-over indexes to record")
     if not records:
       return 0
@@ -191,12 +205,26 @@ def get_runbook_secrets():
   }
 
 
-def main():
-  config = {
-    "patterns": os.environ.get("STORAGE_USED_INDEX_PATTERNS", "traces-*,logs-*"),
-    "window_days": int(os.environ.get("STORAGE_USED_WINDOW_DAYS", "7")),
-    "dest": os.environ.get("STORAGE_USED_DESTINATION_INDEX", "index-storage-stats"),
+def build_config(env):
+  environment = env.get("CLOUDO_ENVIRONMENT")
+  if not environment:
+    raise ValueError("CLOUDO_ENVIRONMENT is not set: cannot tell which namespace to analyze")
+  namespace = f"{env.get('STORAGE_USED_PLATFORM', 'pagopa')}.{environment}"
+  prefixes = [p.strip() for p in env.get("STORAGE_USED_STREAM_PREFIXES", "traces,logs").split(",") if p.strip()]
+  return {
+    "namespace": namespace,
+    "patterns": ",".join(f"{prefix}-*-{namespace}" for prefix in prefixes),
+    "window_days": int(env.get("STORAGE_USED_WINDOW_DAYS", "7")),
+    "dest": env.get("STORAGE_USED_DESTINATION_INDEX", f"index-storage-stats-{namespace}"),
   }
+
+
+def main():
+  try:
+    config = build_config(os.environ)
+  except ValueError as e:
+    print(f"[ERROR] {e}")
+    sys.exit(1)
   secrets = get_runbook_secrets()
   debug("secrets retrieved from Key Vault")
   session = ElasticSession(secrets[ELASTIC_API_KEY_SECRET_NAME])

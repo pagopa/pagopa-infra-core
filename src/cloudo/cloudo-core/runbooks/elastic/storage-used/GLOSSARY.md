@@ -17,7 +17,7 @@ A **Rolled-over index** whose statistics have already been recorded, so Elastics
 _Avoid_: Processed index
 
 **Index statistics record**:
-The recorded statistics of one **Rolled-over index**: name, primary size, document count and timestamp.
+The recorded statistics of one **Rolled-over index**: name, **Clean name**, primary size, document count and creation timestamp.
 _Avoid_: Metric, snapshot
 
 **Index day**:
@@ -27,3 +27,11 @@ _Avoid_: Index date
 **Daily total**:
 The sum of the **Index statistics records** of all **Rolled-over indexes** that share the same **Index day**.
 _Avoid_: Daily size
+
+**Namespace**:
+The `<platform>.<env>` suffix of an index name, such as `pagopa.dev`, `pagopa.uat` or `pagopa.prod`. Each environment only analyzes and stores its own namespace.
+_Avoid_: Environment suffix
+
+**Clean name**:
+The short name of an index: `traces` for trace indexes, or the service for log indexes, without prefixes, **Namespace** and rollover suffix.
+_Avoid_: Short name, dataset

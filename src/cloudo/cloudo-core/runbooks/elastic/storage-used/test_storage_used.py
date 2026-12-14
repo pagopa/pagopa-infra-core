@@ -14,6 +14,7 @@ _spec.loader.exec_module(su)
 DAY_MS = 86_400_000
 NOW = datetime(2026, 12, 9, 0, 30, tzinfo=timezone.utc)
 NOW_MS = int(NOW.timestamp() * 1000)
+NS = "pagopa.prod"
 
 # rows shaped like the documented _cat/indices response (bytes=b)
 ROW_07 = {
@@ -43,28 +44,42 @@ def phases(mapping):
 
 def test_rolled_over_index_becomes_a_record():
     explain = phases({ROW_07["index"]: "warm"})
-    records = su.select_rolled_over([ROW_07], set(), 0, explain, NOW)
+    records = su.select_rolled_over([ROW_07], set(), 0, explain, NOW, NS)
     assert records == [
         {
             "index": ".ds-traces-apm-pagopa.prod-2026.12.07-002115",
             "dataset": "traces-apm-pagopa.prod",
+            "name": "traces",
             "day": "2026-12-07",
             "size_bytes": 32851636838,
             "docs": 64201721,
-            "@timestamp": "2026-12-09T00:30:00+00:00",
+            "@timestamp": "2026-12-07T12:09:37.636000+00:00",
+            "recorded_at": "2026-12-09T00:30:00+00:00",
         }
     ]
 
 
+@pytest.mark.parametrize(
+    "index, name",
+    [
+        (".ds-traces-apm-pagopa.prod-2026.12.07-002115", "traces"),
+        (".ds-logs-pagopa-node-pagopa.prod-2026.12.07-000012", "pagopa-node"),
+        ("logs-gps-pagopa.prod-2026.12.07-000012", "gps"),
+    ],
+)
+def test_clean_name_keeps_only_traces_or_the_service(index, name):
+    assert su.clean_name(su.dataset_of(index), NS) == name
+
+
 def test_hot_and_unmanaged_indexes_are_not_recorded():
     explain = phases({ROW_07["index"]: "hot", ROW_08["index"]: None})
-    assert su.select_rolled_over([ROW_07, ROW_08], set(), 0, explain, NOW) == []
+    assert su.select_rolled_over([ROW_07, ROW_08], set(), 0, explain, NOW, NS) == []
 
 
 def test_analyzed_indexes_are_not_sent_to_elasticsearch_again():
     explain = phases({ROW_08["index"]: "warm"})
     records = su.select_rolled_over(
-        [ROW_07, ROW_08], {ROW_07["index"]}, 0, explain, NOW
+        [ROW_07, ROW_08], {ROW_07["index"]}, 0, explain, NOW, NS
     )
     assert [r["index"] for r in records] == [ROW_08["index"]]
     assert explain.calls == [[ROW_08["index"]]]
@@ -72,25 +87,25 @@ def test_analyzed_indexes_are_not_sent_to_elasticsearch_again():
 
 def test_no_ilm_call_when_nothing_is_left_to_check():
     explain = phases({})
-    assert su.select_rolled_over([ROW_07], {ROW_07["index"]}, 0, explain, NOW) == []
+    assert su.select_rolled_over([ROW_07], {ROW_07["index"]}, 0, explain, NOW, NS) == []
     assert explain.calls == []
 
 
 def test_indexes_older_than_the_window_are_ignored():
     explain = phases({ROW_07["index"]: "warm", ROW_08["index"]: "warm"})
     since_ms = 1796700000000  # between the two creation dates
-    records = su.select_rolled_over([ROW_07, ROW_08], set(), since_ms, explain, NOW)
+    records = su.select_rolled_over([ROW_07, ROW_08], set(), since_ms, explain, NOW, NS)
     assert [r["index"] for r in records] == [ROW_08["index"]]
 
 
 def test_day_comes_from_creation_date_in_utc_not_from_the_name():
     late = dict(ROW_07, **{"creation.date": "1796687999000"})  # 2026-12-07T23:59:59Z
     explain = phases({late["index"]: "warm"})
-    (record,) = su.select_rolled_over([late], set(), 0, explain, NOW)
+    (record,) = su.select_rolled_over([late], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-07"
     after_midnight = dict(late, **{"creation.date": "1796688001000"})  # 12-08T00:00:01Z
     explain = phases({after_midnight["index"]: "warm"})
-    (record,) = su.select_rolled_over([after_midnight], set(), 0, explain, NOW)
+    (record,) = su.select_rolled_over([after_midnight], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-08"
 
 
@@ -167,7 +182,7 @@ class FakeElastic:
         raise AssertionError(f"unexpected POST {url}")
 
 
-CONFIG = {"patterns": "traces-*,logs-*", "window_days": 7, "dest": "index-storage-stats"}
+CONFIG = {"patterns": "traces-*-pagopa.prod,logs-*-pagopa.prod", "window_days": 7, "dest": "index-storage-stats-pagopa.prod", "namespace": NS}
 BASE = "https://es.example"
 
 
@@ -179,14 +194,14 @@ def test_run_indexes_only_rolled_over_indexes_by_name():
     es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "hot"})
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"]]
-    assert es.bulk_actions == [{"index": {"_index": "index-storage-stats", "_id": ROW_07["index"]}}]
+    assert es.bulk_actions == [{"index": {"_index": "index-storage-stats-pagopa.prod", "_id": ROW_07["index"]}}]
 
 
 def test_run_asks_for_hidden_backing_indexes_with_byte_sizes():
     es = FakeElastic([], {})
     assert run(es) == 0
     (_, url, kwargs), = [r for r in es.requests if "/_cat/indices/" in r[1]]
-    assert url.endswith("/_cat/indices/traces-*,logs-*")
+    assert url.endswith("/_cat/indices/traces-*-pagopa.prod,logs-*-pagopa.prod")
     assert kwargs["params"]["expand_wildcards"] == "all"
     assert kwargs["params"]["bytes"] == "b"
     assert not es.bulk_docs
@@ -214,3 +229,28 @@ def test_first_run_without_stats_index_uses_defaults_and_records_everything_in_t
     es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "warm"}, dest_missing=True)
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"], ROW_08["index"]]
+
+
+def test_config_is_scoped_to_the_namespace_of_the_running_environment():
+    config = su.build_config({"CLOUDO_ENVIRONMENT": "dev"})
+    assert config["namespace"] == "pagopa.dev"
+    assert config["patterns"] == "traces-*-pagopa.dev,logs-*-pagopa.dev"
+    assert config["dest"] == "index-storage-stats-pagopa.dev"
+
+
+def test_config_honours_platform_prefixes_and_destination_overrides():
+    config = su.build_config(
+        {
+            "CLOUDO_ENVIRONMENT": "uat",
+            "STORAGE_USED_PLATFORM": "other",
+            "STORAGE_USED_STREAM_PREFIXES": "logs",
+            "STORAGE_USED_DESTINATION_INDEX": "custom",
+            "STORAGE_USED_WINDOW_DAYS": "3",
+        }
+    )
+    assert config == {"namespace": "other.uat", "patterns": "logs-*-other.uat", "dest": "custom", "window_days": 3}
+
+
+def test_config_requires_the_environment():
+    with pytest.raises(ValueError):
+        su.build_config({})
