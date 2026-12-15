@@ -120,7 +120,7 @@ def run(session, base_url, config, now):
           json={
             "size": 0,
             "query": {"range": {"day": {"gte": index_day(since_ms)}}},
-            "aggs": {"names": {"terms": {"field": "index", "size": 10000}}},
+            "aggs": {"names": {"terms": {"field": "index.keyword", "size": 10000}}},
           },
         ),
         "analyzed indexes lookup",
