@@ -23,5 +23,5 @@ module "azuredevops_custom_image" {
   image_name            = "${local.product}-azdo-agent-ubuntu2404-image"
   image_version         = var.azuredevops_agent_image_version
   base_image_offer      = "ubuntu-24_04-lts"
-  script_custom_content = "../../../../../templates/script-custom.sh"
+  script_custom_content = "../../../../../templates/devops-agent-setup.sh"
 }
