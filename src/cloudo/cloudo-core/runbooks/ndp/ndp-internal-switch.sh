@@ -9,6 +9,48 @@ else
   az login --identity > /dev/null
 fi
 
+# UPDATING DECOUPLER TTL VALUES
+
+namedvalues_file="namedvalues_$INPUT"
+
+wget "https://raw.githubusercontent.com/pagopa/pagopa-infra-core/refs/heads/main/src/cloudo/cloudo-core/runbooks/ndp/internal_nodo/$CLOUDO_ENVIRONMENT/$namedvalues_file" -O "$namedvalues_file"
+wget_status=$?
+if [ $wget_status -ne 0 ]; then
+  echo "wget failed with exit code $wget_status while downloading $namedvalues_file" >&2
+  exit $wget_status
+fi
+
+if ! jq -e 'type == "object"' "$namedvalues_file" > /dev/null 2>&1; then
+  echo "downloaded file $namedvalues_file must contain a valid JSON object" >&2
+  exit 1
+fi
+
+while IFS= read -r namedvalue; do
+
+  namedvalue_name=$(jq -r '.key' <<< "$namedvalue")
+  namedvalue_value=$(jq -r '.value | tostring' <<< "$namedvalue")
+  body=$(jq -n \
+    --arg displayName "$namedvalue_name" \
+    --arg value "$namedvalue_value" \
+    '{properties: {displayName: $displayName, value: $value, secret: false}}')
+
+  response=$(az rest \
+    --method PATCH \
+    --uri "https://management.azure.com/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/pagopa-$CLOUDO_ENVIRONMENT_SHORT-api-rg/providers/Microsoft.ApiManagement/service/pagopa-$CLOUDO_ENVIRONMENT_SHORT-apim/namedValues/$namedvalue_name?api-version=2024-05-01" \
+    --headers "If-Match=*" \
+    --body "$body" --verbose 2>&1)
+  status=$?
+  echo "$response"
+
+  if [ "$status" -ne 0 ]; then
+    echo "failed to patch APIM named value $namedvalue_name (exit code $status)" >&2
+    exit "$status"
+  fi
+
+done < <(jq -c 'to_entries[]' "$namedvalues_file")
+
+# UPDATING DECOUPLER CONFIGURATION
+
 wget https://raw.githubusercontent.com/pagopa/pagopa-infra-core/refs/heads/main/src/cloudo/cloudo-core/runbooks/ndp/internal_nodo/$CLOUDO_ENVIRONMENT/$INPUT -O "$INPUT"
 wget_status=$?
 if [ $wget_status -ne 0 ]; then
