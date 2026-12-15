@@ -5,7 +5,7 @@ Daily statistics on the size and document count of Elasticsearch trace and log i
 ## Language
 
 **Rolled-over index**:
-An index that has left the hot phase after a rollover, so its size no longer grows. It is not closed in Elasticsearch terms.
+An ILM-managed index that has left the hot phase after a rollover, so its size no longer grows. It is not closed in Elasticsearch terms.
 _Avoid_: Closed index, old index
 
 **Write index**:

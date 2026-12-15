@@ -23,11 +23,11 @@ Same conventions as `ilm-stuck.py`: the Elastic API key and base URL come from t
 
 1. Look up the newest recorded `recorded_at`. If the **Stats data stream** does not exist (first run), treat it as having no history: no newest record and no **Analyzed indexes**, and the window is the default `window days`. The first bulk write creates the data stream from its index template.
 2. Compute the window: `max(window days, now − newest recorded recorded_at)`. Log a warning if the gap is larger than the window days.
-3. Read the names of the already **Analyzed indexes** from the **Stats data stream** for that window with a `terms` aggregation on `index` (up to 10,000 names). No local state is kept.
-4. List candidates with `GET _cat/indices/<patterns>?format=json&expand_wildcards=all&bytes=b&h=index,docsCount,creation.date,dataset.size&s=creation.date:desc`, keeping only the window and dropping **Analyzed indexes**. `dataset.size` is the primary size.
-5. For the remaining names, make one `GET <names>/_ilm/explain` call. A **Rolled-over index** is one whose `phase` is not `hot`. The **Write index** is never recorded.
+3. Read the names of the already **Analyzed indexes** from the **Stats data stream** for that window with a `terms` aggregation on `index.keyword` (up to 10,000 names); `index` is a `text` field, so aggregating on it directly is rejected by Elasticsearch. No local state is kept.
+4. List candidates with `GET _cat/indices/<patterns>?format=json&expand_wildcards=all&bytes=b&h=index,docsCount,creation.date,dataset.size&s=creation.date:desc`, keeping only indexes whose `creation.date` falls in the window and dropping **Analyzed indexes**. `dataset.size` is the primary size. An index created before the window that leaves `hot` only later is intentionally never recorded.
+5. For the remaining names, make one `GET <names>/_ilm/explain` call. A **Rolled-over index** is one whose ILM `phase` is set and is not `hot`. The **Write index** and indexes not managed by ILM (no `phase`) are never recorded.
 6. Bulk-index one **Index statistics record** per **Rolled-over index**, with the bulk `create` action (data streams are append-only) and `_id` = index name. Afterwards check that `GET _data_stream/<name>` succeeds: if not, the index template is missing and a plain index was created, so exit 1.
-7. Exit 1 on any failed call or bulk item error. Unwritten indexes are retried on the next run through step 3.
+7. Exit 1 on any failed call or bulk item error. Unwritten indexes are retried on the next run through step 3, as long as they are still inside the window.
 
 ## Index statistics record
 
@@ -49,5 +49,5 @@ Same conventions as `ilm-stuck.py`: the Elastic API key and base URL come from t
 - Records cannot be overwritten, so in the rare case the already-analyzed lookup misses an index it can be recorded twice.
 - The date in the index name is not reliable: a rollover can happen at any time of day, and several indexes can exist for the same day.
 - The **Daily total** is a `sum` of `size_bytes` and `docs` grouped by `day` at query time, and is never stored.
-- The **Stats data stream** has no retention: records are kept indefinitely. Its template should map `@timestamp` and `recorded_at` as `date`, `size_bytes` and `docs` as `long`, and `index`, `dataset`, `name` and `day` as `keyword` (or `date` for `day`).
+- The **Stats data stream** has no retention: records are kept indefinitely. Its template should map `@timestamp` and `recorded_at` as `date`, `size_bytes` and `docs` as `long`, `index` as `text` with a `keyword` sub-field (queried as `index.keyword`), and `dataset`, `name` and `day` as `keyword` (or `date` for `day`).
 - Out of scope: dashboards, alerts, and the index template/mapping.
