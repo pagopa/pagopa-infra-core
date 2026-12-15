@@ -21,7 +21,7 @@ The recorded statistics of one **Rolled-over index**: name, **Clean name**, prim
 _Avoid_: Metric, snapshot
 
 **Index day**:
-The calendar date (year, month, day, no time) of an index's creation date. It is not taken from the date in the index name.
+The calendar date (year, month, day, no time, UTC) on which the original backing index was created, taken from the `yyyy.mm.dd` in the backing index name. It is not the `creation.date` of a mounted (`partial-`) index, which is the time the index was cloned and mounted.
 _Avoid_: Index date
 
 **Daily total**:

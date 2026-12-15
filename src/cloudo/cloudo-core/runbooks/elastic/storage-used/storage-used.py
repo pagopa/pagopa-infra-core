@@ -8,8 +8,9 @@ ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
 ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
 DAY_MS = 86_400_000
 
-# strips the "partial-" (frozen tier) and ".ds-" prefixes and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes
-DATASET_RE = re.compile(r"^(?:partial-)?(?:\.ds-)?(?P<dataset>.+?)-\d{4}\.\d{2}\.\d{2}-\d+$")
+# strips the "partial-" (frozen tier) and ".ds-" prefixes and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes;
+# the date is the UTC creation day of the original backing index
+DATASET_RE = re.compile(r"^(?:partial-)?(?:\.ds-)?(?P<dataset>.+?)-(?P<day>\d{4}\.\d{2}\.\d{2})-\d+$")
 
 
 def debug(message):
@@ -38,6 +39,20 @@ def index_day(creation_date_ms):
   return creation_datetime(creation_date_ms).date().isoformat()
 
 
+def original_creation(index, creation_date_ms):
+  """Return (Index day, @timestamp) of the original backing index.
+
+  Mounted (partial-) indexes are clones, so their creation.date is the mount time: the day is taken from the
+  backing index name instead, and the time of day, which is lost, is set to midnight UTC.
+  """
+  match = DATASET_RE.match(index)
+  if not match:
+    created = creation_datetime(creation_date_ms)
+    return created.date().isoformat(), created.isoformat()
+  day = datetime.strptime(match.group("day"), "%Y.%m.%d").replace(tzinfo=timezone.utc)
+  return day.date().isoformat(), day.isoformat()
+
+
 def compute_window(now_ms, newest_recorded_ms, window_days):
   """Return (window start in ms, whether missed runs forced a wider window than window_days)."""
   min_window_ms = window_days * DAY_MS
@@ -64,20 +79,22 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, name
   for row in new_rows:
     phase = phases.get(row["index"])
     debug(f"{row['index']}: ILM phase {phase}, {'recorded' if phase not in (None, 'hot') else 'skipped'}")
-  return [
-    {
+  records = []
+  for row in new_rows:
+    if phases.get(row["index"]) in (None, "hot"):
+      continue
+    day, timestamp = original_creation(row["index"], int(row["creation.date"]))
+    records.append({
       "index": row["index"],
       "dataset": dataset_of(row["index"]),
       "name": clean_name(dataset_of(row["index"]), namespace),
-      "day": index_day(int(row["creation.date"])),
+      "day": day,
       "size_bytes": int(row["dataset.size"]),
       "docs": int(row["docsCount"]),
-      "@timestamp": creation_datetime(int(row["creation.date"])).isoformat(),
+      "@timestamp": timestamp,
       "recorded_at": now.isoformat(),
-    }
-    for row in new_rows
-    if phases.get(row["index"]) not in (None, "hot")
-  ]
+    })
+  return records
 
 
 class ElasticError(Exception):
@@ -119,7 +136,8 @@ def run(session, base_url, config, now):
           f"{base_url}/{dest}/_search",
           json={
             "size": 0,
-            "query": {"range": {"day": {"gte": index_day(since_ms)}}},
+            # by recorded_at, not day: a mounted index is listed by its mount time but recorded with an older day
+            "query": {"range": {"recorded_at": {"gte": since_ms, "format": "epoch_millis"}}},
             "aggs": {"names": {"terms": {"field": "index.keyword", "size": 10000}}},
           },
         ),

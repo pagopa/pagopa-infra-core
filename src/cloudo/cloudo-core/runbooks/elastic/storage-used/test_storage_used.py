@@ -53,7 +53,7 @@ def test_rolled_over_index_becomes_a_record():
             "day": "2026-12-07",
             "size_bytes": 32851636838,
             "docs": 64201721,
-            "@timestamp": "2026-12-07T12:09:37.636000+00:00",
+            "@timestamp": "2026-12-07T00:00:00+00:00",
             "recorded_at": "2026-12-09T00:30:00+00:00",
         }
     ]
@@ -100,15 +100,25 @@ def test_indexes_older_than_the_window_are_ignored():
     assert [r["index"] for r in records] == [ROW_08["index"]]
 
 
-def test_day_comes_from_creation_date_in_utc_not_from_the_name():
-    late = dict(ROW_07, **{"creation.date": "1796687999000"})  # 2026-12-07T23:59:59Z
-    explain = phases({late["index"]: "warm"})
-    (record,) = su.select_rolled_over([late], set(), 0, explain, NOW, NS)
+def test_mounted_index_takes_day_and_timestamp_from_the_name_not_the_mount_time():
+    mounted = {
+        "index": "partial-.ds-traces-apm-pagopa.prod-2026.12.03-002101",
+        "docsCount": "1",
+        "creation.date": "1796932778314",  # 2026-12-10T19:59:38Z, the force-merge clone
+        "dataset.size": "1",
+    }
+    explain = phases({mounted["index"]: "frozen"})
+    (record,) = su.select_rolled_over([mounted], set(), 0, explain, NOW, NS)
+    assert record["day"] == "2026-12-03"
+    assert record["@timestamp"] == "2026-12-03T00:00:00+00:00"
+
+
+def test_index_without_a_date_in_the_name_falls_back_to_creation_date_in_utc():
+    undated = dict(ROW_07, index="custom-index", **{"creation.date": "1796687999000"})  # 12-07T23:59:59Z
+    explain = phases({undated["index"]: "warm"})
+    (record,) = su.select_rolled_over([undated], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-07"
-    after_midnight = dict(late, **{"creation.date": "1796688001000"})  # 12-08T00:00:01Z
-    explain = phases({after_midnight["index"]: "warm"})
-    (record,) = su.select_rolled_over([after_midnight], set(), 0, explain, NOW, NS)
-    assert record["day"] == "2026-12-08"
+    assert record["@timestamp"] == "2026-12-07T23:59:59+00:00"
 
 
 def test_window_defaults_to_the_configured_days_without_history():
@@ -217,6 +227,14 @@ def test_run_does_not_query_ilm_for_already_recorded_indexes():
     assert run(es) == 0
     assert not [r for r in es.requests if r[1].endswith("/_ilm/explain")]
     assert not es.bulk_docs
+
+
+def test_run_looks_up_analyzed_indexes_by_run_time_not_by_day():
+    es = FakeElastic([], {})
+    assert run(es) == 0
+    (lookup,) = [r[2]["json"] for r in es.requests if r[0] == "POST" and "names" in r[2]["json"].get("aggs", {})]
+    since_ms = NOW_MS - 7 * DAY_MS
+    assert lookup["query"] == {"range": {"recorded_at": {"gte": since_ms, "format": "epoch_millis"}}}
 
 
 def test_run_fails_when_ilm_explain_fails():
