@@ -8,8 +8,9 @@ ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
 ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
 DAY_MS = 86_400_000
 
-# prefixes ILM adds to the copies of a backing index: shrink (with a random part), mounted and restored searchable snapshots
-COPY_PREFIX_RE = re.compile(r"^(?:shrink-(?:[a-z0-9]{4}-)?|partial-|restored-)+")
+# one prefix ILM adds to a copy of a backing index: shrink (with 4 random lowercase url-safe base64 characters),
+# mounted and restored searchable snapshots
+COPY_PREFIX_RE = re.compile(r"shrink-(?:[a-z0-9_-]{4}-)?|partial-|restored-")
 # strips the ".ds-" prefix and the "-yyyy.mm.dd-NNNNNN" suffix of an original backing index;
 # the date is its UTC creation day
 DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-(?P<day>\d{4}\.\d{2}\.\d{2})-\d+$")
@@ -20,15 +21,21 @@ def debug(message):
     print(f"[DEBUG] {message}")
 
 
+def strip_copy_prefixes(index):
+  """'partial-shrink-ab12-.ds-X' -> ('.ds-X', 2): the Original backing index and the number of copy prefixes."""
+  depth = 0
+  while match := COPY_PREFIX_RE.match(index):
+    index = index[match.end():]
+    depth += 1
+  return index, depth
+
+
 def original_index(index):
-  """'partial-shrink-ab12-.ds-X' -> '.ds-X': the Original backing index of an ILM copy."""
-  return COPY_PREFIX_RE.sub("", index)
+  return strip_copy_prefixes(index)[0]
 
 
 def copy_depth(index):
-  """Number of ILM copy prefixes: 0 for the Original backing index itself."""
-  prefixes = COPY_PREFIX_RE.match(index)
-  return len(re.findall(r"shrink-|partial-|restored-", prefixes.group(0))) if prefixes else 0
+  return strip_copy_prefixes(index)[1]
 
 
 def dataset_of(index):
@@ -82,12 +89,12 @@ def is_rolled_over(state):
   return phase == "warm" or (phase == "hot" and action == "complete")
 
 
-def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, namespace):
+def select_rolled_over(candidates, analyzed, since_ms, explain_states, now, namespace):
   """Build the records of the rolled-over indexes not analyzed yet.
 
   analyzed holds recorded index names: any copy of their Original backing index is skipped. At most one record per
   Original backing index is returned, the one with the fewest copy prefixes.
-  explain_phases(names) must return {index: (ILM phase, action) or None}; it is called only for new indexes.
+  explain_states(names) must return {index: (ILM phase, action) or None}; it is called only for new indexes.
   """
   analyzed_originals = {original_index(name) for name in analyzed}
   new_rows = []
@@ -100,13 +107,13 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, name
       new_rows.append(row)
   if not new_rows:
     return []
-  phases = explain_phases([row["index"] for row in new_rows])
+  states = explain_states([row["index"] for row in new_rows])
   for row in new_rows:
-    state = phases.get(row["index"])
+    state = states.get(row["index"])
     debug(f"{row['index']}: ILM phase/action {state}, {'recorded' if is_rolled_over(state) else 'skipped'}")
   chosen = {}
   for row in new_rows:
-    if not is_rolled_over(phases.get(row["index"])):
+    if not is_rolled_over(states.get(row["index"])):
       continue
     original = original_index(row["index"])
     if original not in chosen or copy_depth(row["index"]) < copy_depth(chosen[original]["index"]):
@@ -207,18 +214,18 @@ def run(session, base_url, config, now):
       analyzed = analyzed_indexes(session, base_url, dest, oldest_day)
     debug(f"{len(analyzed)} indexes already analyzed")
 
-    def explain_phases(names):
-      phases = {}
+    def explain_states(names):
+      states = {}
       for i in range(0, len(names), 50):
         chunk = names[i:i + 50]
         debug(f"ILM explain for {len(chunk)} indexes")
         indices = _check(session.get(f"{base_url}/{','.join(chunk)}/_ilm/explain"), "ILM explain")["indices"]
-        phases.update({
+        states.update({
           name: (info["phase"], info.get("action")) if info.get("phase") else None for name, info in indices.items()
         })
-      return phases
+      return states
 
-    records = select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, config["namespace"])
+    records = select_rolled_over(candidates, analyzed, since_ms, explain_states, now, config["namespace"])
     print(f"[INFO] {len(records)} new rolled-over indexes to record")
     if not records:
       return 0

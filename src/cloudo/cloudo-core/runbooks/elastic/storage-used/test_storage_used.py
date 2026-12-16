@@ -261,8 +261,10 @@ def test_run_describes_a_shrunk_copy_by_its_original_backing_index():
     )
 
 
-def test_run_skips_a_copy_whose_original_backing_index_is_already_recorded():
-    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: "warm"}, recorded=[LOGS_07["index"]])
+@pytest.mark.parametrize("shrink_hash", ["ab12", "a_1b", "a-1b"])  # lowercase url-safe base64
+def test_run_skips_a_copy_whose_original_backing_index_is_already_recorded(shrink_hash):
+    shrunk = dict(ROW_07, index=f"shrink-{shrink_hash}-{LOGS_07['index']}")
+    es = FakeElastic([shrunk], {shrunk["index"]: "warm"}, recorded=[LOGS_07["index"]])
     assert run(es) == 0
     assert not es.bulk_docs
 
