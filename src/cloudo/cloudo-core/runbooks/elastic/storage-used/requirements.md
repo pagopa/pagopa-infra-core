@@ -23,31 +23,32 @@ Same conventions as `ilm-stuck.py`: the Elastic API key and base URL come from t
 
 1. Look up the newest recorded `recorded_at`. If the **Stats data stream** does not exist (first run), treat it as having no history: no newest record and no **Analyzed indexes**, and the window is the default `window days`. The first bulk write creates the data stream from its index template.
 2. Compute the window: `max(window days, now − newest recorded recorded_at)`. Log a warning if the gap is larger than the window days.
-3. Read the names of the already **Analyzed indexes** from the **Stats data stream** with `recorded_at` inside the window with a `terms` aggregation on `index.keyword` (up to 10,000 names); `index` is a `text` field, so aggregating on it directly is rejected by Elasticsearch. No local state is kept.
-4. List candidates with `GET _cat/indices/<patterns>?format=json&expand_wildcards=all&bytes=b&h=index,docsCount,creation.date,dataset.size&s=creation.date:desc`, keeping only indexes whose `creation.date` falls in the window and dropping **Analyzed indexes**. `dataset.size` is the primary size. An index created before the window that leaves `hot` only later is intentionally never recorded, unless it is mounted (`partial-`): the `creation.date` of a mounted index is its mount time, so it enters the window again.
-5. For the remaining names, make one `GET <names>/_ilm/explain` call. A **Rolled-over index** is one whose ILM `phase` is set and is not `hot`. The **Write index** and indexes not managed by ILM (no `phase`) are never recorded.
+3. List candidates with `GET _cat/indices/<patterns>?format=json&expand_wildcards=all&bytes=b&h=index,docsCount,creation.date,dataset.size&s=creation.date:desc`, keeping only indexes whose `creation.date` falls in the window. `dataset.size` is the primary size. An index created before the window that becomes a **Rolled-over index** only later is intentionally never recorded, unless ILM replaces it with a copy (`shrink-<hash>-`, `partial-`, `restored-`): a copy's `creation.date` is the time it was made, so it enters the window again.
+4. If any candidate is left, read the names of the already **Analyzed indexes** from the **Stats data stream**: the records with `day` greater than or equal to the oldest **Index day** among the candidates, read with a `composite` aggregation on `index.keyword`, 1,000 names per page, following `after_key` until a page is empty. `index` is a `text` field, so aggregating on it directly is rejected by Elasticsearch. The lookup goes by `day`, not `recorded_at`, because a copy can appear long after its **Original backing index** was recorded. Drop every candidate whose **Original backing index** is the **Original backing index** of an **Analyzed index**. No local state is kept.
+5. For the remaining names, call `GET <names>/_ilm/explain` (50 names per call). A **Rolled-over index** is one whose ILM `phase` is `warm` (any `action`), or `hot` with `action` `complete`. Every other phase (`new`, `cold`, `frozen`, `delete`), the **Write index** (`hot` with `action` `rollover`), and indexes not managed by ILM (no `phase`) are never recorded. Of several **Rolled-over indexes** with the same **Original backing index**, only the one with the fewest copy prefixes is kept (the `.ds-` index itself when it still exists).
 6. Bulk-index one **Index statistics record** per **Rolled-over index**, with the bulk `create` action (data streams are append-only) and `_id` = index name. Afterwards check that `GET _data_stream/<name>` succeeds: if not, the index template is missing and a plain index was created, so exit 1.
-7. Exit 1 on any failed call or bulk item error. Unwritten indexes are retried on the next run through step 3, as long as they are still inside the window.
+7. Exit 1 on any failed call or bulk item error. Unwritten indexes are retried on the next run through step 4, as long as they are still inside the window.
 
 ## Index statistics record
 
 | Field | Value |
 | --- | --- |
 | `index` | Index name (also the `_id`) |
-| `dataset` | Data stream the index belongs to |
+| `dataset` | Data stream the index belongs to, taken from its **Original backing index** |
 | `name` | **Clean name**: `traces`, or `<service>` from `logs-<service>-<namespace>` |
-| `day` | **Index day**: the `yyyy.mm.dd` date in the backing index name; UTC date of `creation.date` if the name has no date |
+| `day` | **Index day**: the `yyyy.mm.dd` date in the **Original backing index** name; UTC date of `creation.date` if the name has no date |
 | `size_bytes` | Primary size in bytes (integer) |
 | `docs` | Document count |
-| `@timestamp` | Midnight UTC of `day` (the creation time of a mounted index is lost); `creation.date` if the name has no date |
-| `recorded_at` | Time of the run; drives the look-back window |
+| `@timestamp` | Midnight UTC of `day` (the creation time of the original is lost in a copy's name); `creation.date` if the name has no date |
+| `recorded_at` | Time of the run; its newest value drives the look-back window |
 
 ## Notes
 
 - Only indexes whose name ends with `-<namespace>` (before the rollover suffix) are analyzed, so each environment only sees and stores its own indexes.
 - Records written before this shape (run-time `@timestamp`, no `name`) live in the old `index-storage-stats*` indexes and are ignored; delete them by hand.
 - Records cannot be overwritten, so in the rare case the already-analyzed lookup misses an index it can be recorded twice.
-- Elasticsearch names backing indexes `.ds-<data stream>-<yyyy.mm.dd>-<generation>`, where the date is the UTC creation day of the backing index. Several indexes can share the same day. When ILM moves an index to the frozen tier, it clones it (`fm-clone-…`), takes a snapshot and mounts it as `partial-…`. The mounted index's `creation.date` is the clone time, so the name is the only place where the original creation day is kept.
+- Elasticsearch names backing indexes `.ds-<data stream>-<yyyy.mm.dd>-<generation>`, where the date is the UTC creation day of the backing index. Several indexes can share the same day. When ILM moves an index to the frozen tier, it clones it (`fm-clone-…`), takes a snapshot and mounts it as `partial-…`. The mounted index's `creation.date` is the clone time, so the name is the only place where the original creation day is kept. In the same way, a shrink (in `hot` or `warm`) creates `shrink-<hash>-<original>` and deletes the original. Stripping the `shrink-<hash>-`, `partial-` and `restored-` prefixes gives the **Original backing index**, from which `dataset`, `name` and `day` are taken.
+- Recording warm indexes with any action keeps the size before a warm shrink or forcemerge. Policies without a `warm` phase, which go from `hot` to `frozen` at `0ms`, are in practice not recorded: their `hot`/`complete` state lasts only an instant.
 - The **Daily total** is a `sum` of `size_bytes` and `docs` grouped by `day` at query time, and is never stored.
 - The **Stats data stream** has no retention: records are kept indefinitely. Its template should map `@timestamp` and `recorded_at` as `date`, `size_bytes` and `docs` as `long`, `index` as `text` with a `keyword` sub-field (queried as `index.keyword`), and `dataset`, `name` and `day` as `keyword` (or `date` for `day`).
 - Out of scope: dashboards, alerts, and the index template/mapping.

@@ -36,7 +36,7 @@ def phases(mapping):
 
     def explain(names):
         calls.append(list(names))
-        return {n: mapping.get(n) for n in names}
+        return {n: (mapping[n], "complete") if mapping.get(n) else None for n in names}
 
     explain.calls = calls
     return explain
@@ -73,8 +73,8 @@ def test_clean_name_keeps_only_traces_or_the_service(index, name):
     assert su.clean_name(su.dataset_of(index), NS) == name
 
 
-def test_hot_and_unmanaged_indexes_are_not_recorded():
-    explain = phases({ROW_07["index"]: "hot", ROW_08["index"]: None})
+def test_cold_and_unmanaged_indexes_are_not_recorded():
+    explain = phases({ROW_07["index"]: "cold", ROW_08["index"]: None})
     assert su.select_rolled_over([ROW_07, ROW_08], set(), 0, explain, NOW, NS) == []
 
 
@@ -107,7 +107,7 @@ def test_mounted_index_takes_day_and_timestamp_from_the_name_not_the_mount_time(
         "creation.date": "1796932778314",  # 2026-12-10T19:59:38Z, the force-merge clone
         "dataset.size": "1",
     }
-    explain = phases({mounted["index"]: "frozen"})
+    explain = phases({mounted["index"]: "warm"})
     (record,) = su.select_rolled_over([mounted], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-03"
     assert record["@timestamp"] == "2026-12-03T00:00:00+00:00"
@@ -164,6 +164,14 @@ class FakeElastic:
         self.requests = []
         self.bulk_docs = []
 
+    def _explain(self, name):
+        """phases values are a phase ('warm', action taken as 'complete') or a (phase, action) pair; None = unmanaged."""
+        state = self.phases.get(name)
+        if state is None:
+            return {"index": name, "managed": False}
+        phase, action = state if isinstance(state, tuple) else (state, "complete")
+        return {"index": name, "managed": True, "phase": phase, "action": action, "step": "complete"}
+
     def get(self, url, **kwargs):
         self.requests.append(("GET", url, kwargs))
         if "/_cat/indices/" in url:
@@ -172,9 +180,7 @@ class FakeElastic:
             if self.ilm_status != 200:
                 return FakeResponse({"error": "boom"}, self.ilm_status)
             names = url[: -len("/_ilm/explain")].rsplit("/", 1)[-1].split(",")
-            return FakeResponse(
-                {"indices": {n: {"index": n, "managed": self.phases.get(n) is not None, "phase": self.phases.get(n)} for n in names}}
-            )
+            return FakeResponse({"indices": {n: self._explain(n) for n in names}})
         if "/_data_stream/" in url:
             return FakeResponse({"data_streams": []}, 200 if self.data_stream_created else 404)
         raise AssertionError(f"unexpected GET {url}")
@@ -187,8 +193,13 @@ class FakeElastic:
             body = kwargs["json"]
             if "newest" in body["aggs"]:
                 return FakeResponse({"aggregations": {"newest": {"value": self.newest_ms}}})
-            buckets = [{"key": n, "doc_count": 1} for n in self.recorded]
-            return FakeResponse({"aggregations": {"names": {"buckets": buckets}}})
+            composite = body["aggs"]["names"]["composite"]
+            after = composite.get("after", {}).get("index")
+            page = [n for n in sorted(self.recorded) if after is None or n > after][: composite["size"]]
+            names = {"buckets": [{"key": {"index": n}, "doc_count": 1} for n in page]}
+            if page:
+                names["after_key"] = {"index": page[-1]}
+            return FakeResponse({"aggregations": {"names": names}})
         if url.endswith("/_bulk"):
             lines = [json.loads(line) for line in kwargs["data"].strip().split("\n")]
             self.bulk_docs = lines[1::2]
@@ -206,10 +217,68 @@ def run(es):
 
 
 def test_run_indexes_only_rolled_over_indexes_by_name():
-    es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: "hot"})
+    es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: ("hot", "rollover")})
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"]]
     assert es.bulk_actions == [{"create": {"_index": "stats-cluster-pagopa.prod", "_id": ROW_07["index"]}}]
+
+
+@pytest.mark.parametrize(
+    "state, recorded",
+    [
+        (("hot", "complete"), True),
+        (("hot", "rollover"), False),
+        (("hot", "forcemerge"), False),
+        (("warm", "shrink"), True),
+        (("warm", "complete"), True),
+        (("cold", "complete"), False),
+        (("frozen", "complete"), False),
+        (("delete", "wait_for_snapshot"), False),
+        (("new", "complete"), False),
+        (None, False),
+    ],
+)
+def test_run_records_hot_indexes_with_completed_actions_and_warm_indexes_only(state, recorded):
+    es = FakeElastic([ROW_07], {ROW_07["index"]: state})
+    assert run(es) == 0
+    assert [d["index"] for d in es.bulk_docs] == ([ROW_07["index"]] if recorded else [])
+
+
+LOGS_07 = dict(ROW_07, index=".ds-logs-gps-pagopa.prod-2026.12.07-000012")
+SHRUNK_07 = dict(ROW_07, index="shrink-ab12-.ds-logs-gps-pagopa.prod-2026.12.07-000012")
+MOUNTED_SHRUNK_07 = dict(ROW_07, index="partial-shrink-cd34-.ds-logs-gps-pagopa.prod-2026.12.07-000012")
+
+
+def test_run_describes_a_shrunk_copy_by_its_original_backing_index():
+    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: ("warm", "forcemerge")})
+    assert run(es) == 0
+    (doc,) = es.bulk_docs
+    assert (doc["index"], doc["dataset"], doc["name"], doc["day"]) == (
+        "shrink-ab12-.ds-logs-gps-pagopa.prod-2026.12.07-000012",
+        "logs-gps-pagopa.prod",
+        "gps",
+        "2026-12-07",
+    )
+
+
+def test_run_skips_a_copy_whose_original_backing_index_is_already_recorded():
+    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: "warm"}, recorded=[LOGS_07["index"]])
+    assert run(es) == 0
+    assert not es.bulk_docs
+
+
+def test_run_records_one_copy_per_original_backing_index_preferring_the_original():
+    rows = [MOUNTED_SHRUNK_07, SHRUNK_07, LOGS_07]
+    es = FakeElastic(rows, {r["index"]: "warm" for r in rows})
+    assert run(es) == 0
+    assert [d["index"] for d in es.bulk_docs] == [LOGS_07["index"]]
+
+
+def test_run_records_the_copy_with_fewest_prefixes_when_the_original_is_gone():
+    rows = [MOUNTED_SHRUNK_07, SHRUNK_07]
+    es = FakeElastic(rows, {r["index"]: "warm" for r in rows})
+    assert run(es) == 0
+    assert [d["index"] for d in es.bulk_docs] == [SHRUNK_07["index"]]
 
 
 def test_run_asks_for_hidden_backing_indexes_with_byte_sizes():
@@ -229,12 +298,32 @@ def test_run_does_not_query_ilm_for_already_recorded_indexes():
     assert not es.bulk_docs
 
 
-def test_run_looks_up_analyzed_indexes_by_run_time_not_by_day():
+def _lookups(es):
+    return [r[2]["json"] for r in es.requests if r[0] == "POST" and "names" in r[2]["json"].get("aggs", {})]
+
+
+def test_run_looks_up_analyzed_indexes_from_the_oldest_index_day_among_the_candidates():
+    # created inside the window by a shrink, but its original backing index is from 11-20
+    old_copy = dict(ROW_08, index="shrink-ef56-.ds-logs-gps-pagopa.prod-2026.11.20-000003")
+    es = FakeElastic([ROW_07, old_copy], {})
+    assert run(es) == 0
+    (lookup,) = _lookups(es)
+    assert lookup["query"] == {"range": {"day": {"gte": "2026-11-20"}}}
+    assert lookup["aggs"]["names"]["composite"]["sources"] == [{"index": {"terms": {"field": "index.keyword"}}}]
+
+
+def test_run_reads_every_page_of_analyzed_indexes():
+    recorded = [f".ds-logs-svc{i:04d}-pagopa.prod-2026.12.07-000001" for i in range(1500)] + [LOGS_07["index"]]
+    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: "warm"}, recorded=recorded)
+    assert run(es) == 0
+    assert not es.bulk_docs
+    assert len(_lookups(es)) > 1
+
+
+def test_run_skips_the_analyzed_lookup_without_candidates_in_the_window():
     es = FakeElastic([], {})
     assert run(es) == 0
-    (lookup,) = [r[2]["json"] for r in es.requests if r[0] == "POST" and "names" in r[2]["json"].get("aggs", {})]
-    since_ms = NOW_MS - 7 * DAY_MS
-    assert lookup["query"] == {"range": {"recorded_at": {"gte": since_ms, "format": "epoch_millis"}}}
+    assert not _lookups(es)
 
 
 def test_run_fails_when_ilm_explain_fails():

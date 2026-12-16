@@ -8,9 +8,11 @@ ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
 ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
 DAY_MS = 86_400_000
 
-# strips the "partial-" (frozen tier) and ".ds-" prefixes and the "-yyyy.mm.dd-NNNNNN" suffix of data stream backing indexes;
-# the date is the UTC creation day of the original backing index
-DATASET_RE = re.compile(r"^(?:partial-)?(?:\.ds-)?(?P<dataset>.+?)-(?P<day>\d{4}\.\d{2}\.\d{2})-\d+$")
+# prefixes ILM adds to the copies of a backing index: shrink (with a random part), mounted and restored searchable snapshots
+COPY_PREFIX_RE = re.compile(r"^(?:shrink-(?:[a-z0-9]{4}-)?|partial-|restored-)+")
+# strips the ".ds-" prefix and the "-yyyy.mm.dd-NNNNNN" suffix of an original backing index;
+# the date is its UTC creation day
+DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-(?P<day>\d{4}\.\d{2}\.\d{2})-\d+$")
 
 
 def debug(message):
@@ -18,9 +20,21 @@ def debug(message):
     print(f"[DEBUG] {message}")
 
 
+def original_index(index):
+  """'partial-shrink-ab12-.ds-X' -> '.ds-X': the Original backing index of an ILM copy."""
+  return COPY_PREFIX_RE.sub("", index)
+
+
+def copy_depth(index):
+  """Number of ILM copy prefixes: 0 for the Original backing index itself."""
+  prefixes = COPY_PREFIX_RE.match(index)
+  return len(re.findall(r"shrink-|partial-|restored-", prefixes.group(0))) if prefixes else 0
+
+
 def dataset_of(index):
-  match = DATASET_RE.match(index)
-  return match.group("dataset") if match else index
+  original = original_index(index)
+  match = DATASET_RE.match(original)
+  return match.group("dataset") if match else original
 
 
 def clean_name(dataset, namespace):
@@ -45,7 +59,7 @@ def original_creation(index, creation_date_ms):
   Mounted (partial-) indexes are clones, so their creation.date is the mount time: the day is taken from the
   backing index name instead, and the time of day, which is lost, is set to midnight UTC.
   """
-  match = DATASET_RE.match(index)
+  match = DATASET_RE.match(original_index(index))
   if not match:
     created = creation_datetime(creation_date_ms)
     return created.date().isoformat(), created.isoformat()
@@ -60,16 +74,27 @@ def compute_window(now_ms, newest_recorded_ms, window_days):
   return now_ms - max(min_window_ms, gap_ms), gap_ms > min_window_ms
 
 
+def is_rolled_over(state):
+  """state is the (ILM phase, action) of an index, or None if it is not managed by ILM."""
+  if state is None:
+    return False
+  phase, action = state
+  return phase == "warm" or (phase == "hot" and action == "complete")
+
+
 def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, namespace):
   """Build the records of the rolled-over indexes not analyzed yet.
 
-  explain_phases(names) must return {index: ILM phase or None}; it is called only for new indexes.
+  analyzed holds recorded index names: any copy of their Original backing index is skipped. At most one record per
+  Original backing index is returned, the one with the fewest copy prefixes.
+  explain_phases(names) must return {index: (ILM phase, action) or None}; it is called only for new indexes.
   """
+  analyzed_originals = {original_index(name) for name in analyzed}
   new_rows = []
   for row in candidates:
     if int(row["creation.date"]) < since_ms:
       debug(f"skip {row['index']}: older than the window")
-    elif row["index"] in analyzed:
+    elif original_index(row["index"]) in analyzed_originals:
       debug(f"skip {row['index']}: already analyzed")
     else:
       new_rows.append(row)
@@ -77,12 +102,17 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, name
     return []
   phases = explain_phases([row["index"] for row in new_rows])
   for row in new_rows:
-    phase = phases.get(row["index"])
-    debug(f"{row['index']}: ILM phase {phase}, {'recorded' if phase not in (None, 'hot') else 'skipped'}")
-  records = []
+    state = phases.get(row["index"])
+    debug(f"{row['index']}: ILM phase/action {state}, {'recorded' if is_rolled_over(state) else 'skipped'}")
+  chosen = {}
   for row in new_rows:
-    if phases.get(row["index"]) in (None, "hot"):
+    if not is_rolled_over(phases.get(row["index"])):
       continue
+    original = original_index(row["index"])
+    if original not in chosen or copy_depth(row["index"]) < copy_depth(chosen[original]["index"]):
+      chosen[original] = row
+  records = []
+  for row in chosen.values():
     day, timestamp = original_creation(row["index"], int(row["creation.date"]))
     records.append({
       "index": row["index"],
@@ -108,6 +138,29 @@ def _check(response, what):
   return response.json()
 
 
+def analyzed_indexes(session, base_url, dest, oldest_day):
+  """Names of the indexes recorded with day >= oldest_day, read page by page with a composite aggregation."""
+  names = set()
+  after = None
+  while True:
+    composite = {"size": 1000, "sources": [{"index": {"terms": {"field": "index.keyword"}}}]}
+    if after is not None:
+      composite["after"] = after
+    result = _check(
+      session.post(
+        f"{base_url}/{dest}/_search",
+        json={"size": 0, "query": {"range": {"day": {"gte": oldest_day}}}, "aggs": {"names": {"composite": composite}}},
+      ),
+      "analyzed indexes lookup",
+    )["aggregations"]["names"]
+    if not result["buckets"]:
+      return names
+    names.update(bucket["key"]["index"] for bucket in result["buckets"])
+    after = result.get("after_key")
+    if after is None:
+      return names
+
+
 def run(session, base_url, config, now):
   """Collect the statistics of the new rolled-over indexes and store them. Returns the exit code."""
   dest = config["dest"]
@@ -129,23 +182,6 @@ def run(session, base_url, config, now):
     if gap_exceeded:
       print(f"[WARN] last run is older than {config['window_days']} days, widening the window")
 
-    analyzed = set()
-    if not dest_missing:
-      buckets = _check(
-        session.post(
-          f"{base_url}/{dest}/_search",
-          json={
-            "size": 0,
-            # by recorded_at, not day: a mounted index is listed by its mount time but recorded with an older day
-            "query": {"range": {"recorded_at": {"gte": since_ms, "format": "epoch_millis"}}},
-            "aggs": {"names": {"terms": {"field": "index.keyword", "size": 10000}}},
-          },
-        ),
-        "analyzed indexes lookup",
-      )["aggregations"]["names"]["buckets"]
-      analyzed = {bucket["key"] for bucket in buckets}
-    debug(f"{len(analyzed)} indexes already analyzed")
-
     candidates = _check(
       session.get(
         f"{base_url}/_cat/indices/{config['patterns']}",
@@ -162,13 +198,24 @@ def run(session, base_url, config, now):
 
     debug(f"{len(candidates)} candidate indexes listed")
 
+    in_window = [row for row in candidates if int(row["creation.date"]) >= since_ms]
+    analyzed = set()
+    if in_window and not dest_missing:
+      # by day, not recorded_at: a copy (shrink, mount) is listed by its own creation time, possibly long after its
+      # Original backing index was recorded, so the lookup must reach back to the oldest Index day among the candidates
+      oldest_day = min(original_creation(row["index"], int(row["creation.date"]))[0] for row in in_window)
+      analyzed = analyzed_indexes(session, base_url, dest, oldest_day)
+    debug(f"{len(analyzed)} indexes already analyzed")
+
     def explain_phases(names):
       phases = {}
       for i in range(0, len(names), 50):
         chunk = names[i:i + 50]
         debug(f"ILM explain for {len(chunk)} indexes")
         indices = _check(session.get(f"{base_url}/{','.join(chunk)}/_ilm/explain"), "ILM explain")["indices"]
-        phases.update({name: info.get("phase") for name, info in indices.items()})
+        phases.update({
+          name: (info["phase"], info.get("action")) if info.get("phase") else None for name, info in indices.items()
+        })
       return phases
 
     records = select_rolled_over(candidates, analyzed, since_ms, explain_phases, now, config["namespace"])

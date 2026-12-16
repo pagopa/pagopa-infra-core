@@ -5,15 +5,19 @@ Daily statistics on the size and document count of Elasticsearch trace and log i
 ## Language
 
 **Rolled-over index**:
-An ILM-managed index that has left the hot phase after a rollover, so its size no longer grows. It is not closed in Elasticsearch terms.
+An ILM-managed index that has rolled over and is still in the hot phase with all its hot actions complete, or is in the warm phase. Indexes in later phases and mounted (frozen) copies are not Rolled-over indexes. It is not closed in Elasticsearch terms.
 _Avoid_: Closed index, old index
 
 **Write index**:
 The index currently receiving new data for a data stream; it is not yet a **Rolled-over index**.
 _Avoid_: Hot index, current index
 
+**Original backing index**:
+The backing index a data stream first created (`.ds-<data stream>-<yyyy.mm.dd>-<generation>`), before ILM replaced it with shrunk (`shrink-<hash>-`), mounted (`partial-`) or restored (`restored-`) copies. All copies share the same **Original backing index**, and at most one **Index statistics record** is kept for it.
+_Avoid_: Source index, base index
+
 **Analyzed index**:
-A **Rolled-over index** whose statistics have already been recorded, so Elasticsearch is not queried for it again.
+A **Rolled-over index** whose **Original backing index** already has a recorded **Index statistics record**, so neither it nor any other copy of it is recorded again.
 _Avoid_: Processed index
 
 **Index statistics record**:
