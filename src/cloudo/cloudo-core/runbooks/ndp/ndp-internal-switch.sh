@@ -29,16 +29,14 @@ while IFS= read -r namedvalue; do
 
   namedvalue_name=$(jq -r '.key' <<< "$namedvalue")
   namedvalue_value=$(jq -r '.value | tostring' <<< "$namedvalue")
-  body=$(jq -n \
-    --arg displayName "$namedvalue_name" \
-    --arg value "$namedvalue_value" \
-    '{properties: {displayName: $displayName, value: $value, secret: false}}')
 
-  response=$(az rest \
-    --method PATCH \
-    --uri "https://management.azure.com/subscriptions/$AZURE_SUBSCRIPTION_ID/resourceGroups/pagopa-$CLOUDO_ENVIRONMENT_SHORT-api-rg/providers/Microsoft.ApiManagement/service/pagopa-$CLOUDO_ENVIRONMENT_SHORT-apim/namedValues/$namedvalue_name?api-version=2024-05-01" \
-    --headers "If-Match=*" \
-    --body "$body" --verbose 2>&1)
+  response=$(az apim nv update \
+    --resource-group "pagopa-$CLOUDO_ENVIRONMENT_SHORT-api-rg" \
+    --service-name "pagopa-$CLOUDO_ENVIRONMENT_SHORT-apim" \
+    --named-value-id "$namedvalue_name" \
+    --value "$namedvalue_value" \
+    --secret false \
+    --if-match '*' --verbose 2>&1)
   status=$?
   echo "$response"
 
