@@ -33,7 +33,7 @@ resources:
     - repository: terraform
       type: github
       name: pagopa/azure-pipeline-templates
-      ref: fix/install-python-in-image # TODO: pin to the new tag SHA before merge
+      ref: 613ffc2223ac452e7076cbdc284ba7c508814650 # refs/tags/v6.23.0
       endpoint: "io-azure-devops-github-ro"
 
 variables:
