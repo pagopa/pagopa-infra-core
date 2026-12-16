@@ -377,7 +377,6 @@ def test_config_rejects_a_missing_environment_or_invalid_arguments(argv, environ
     assert exit_info.value.code == 2
 
 
-
 def test_run_fails_when_the_destination_did_not_become_a_data_stream():
     es = FakeElastic([ROW_07], {ROW_07["index"]: "warm"}, dest_missing=True, data_stream_created=False)
     assert run(es) == 1
