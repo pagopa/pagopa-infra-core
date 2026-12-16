@@ -13,9 +13,9 @@ locals {
       }
     } : {},
     {
-      "abc.example.com" = {
+      "example.dev.platform.pagopa.it" = {
         key_vault_name             = data.azurerm_key_vault.kv_nodo.name
-        subject                    = "CN=abc.example.com",
+        subject                    = "CN=example.dev.platform.pagopa.it",
         renewal_days_before_expiry = 60,
         validity_in_months         = var.env_short == "d" ? 6 : 12
         san_dns_names = [
