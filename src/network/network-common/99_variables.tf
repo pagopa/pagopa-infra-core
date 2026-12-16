@@ -66,6 +66,7 @@ variable "enabled_features" {
     nsg                      = optional(bool, true)
     db_replica_nsg           = optional(bool, false)
     all_vnet_database_access = optional(bool, false)
+    icinga_to_posgres        = optional(bool, false)
   })
   default = {
     nsg_metabase             = false
@@ -74,6 +75,7 @@ variable "enabled_features" {
     nsg                      = true
     db_replica_nsg           = false
     all_vnet_database_access = false
+    icinga_to_posgres        = false
   }
   description = "(Optional) Enable/Disable features"
 }

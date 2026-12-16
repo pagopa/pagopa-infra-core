@@ -45,9 +45,10 @@ locals {
     italynorth = {
       short_name = "itn"
       vnets = {
-        "${local.vnet_core_name}"       = local.vnet_core_resource_group_name
-        "${local.vnet_italy_name}"      = local.vnet_italy_resource_group_name
-        "${local.vnet_spoke_data_name}" = local.vnet_spoke_data_resource_group_name
+        "${local.vnet_core_name}"        = local.vnet_core_resource_group_name
+        "${local.vnet_italy_name}"       = local.vnet_italy_resource_group_name
+        "${local.vnet_spoke_data_name}"  = local.vnet_spoke_data_resource_group_name
+        "${local.vnet_spoke_tools_name}" = local.vnet_spoke_tools_resource_group_name
       }
       log_analytics_workspace_name = local.log_analytics_italy_workspace_name
       log_analytics_workspace_rg   = local.log_analytics_italy_workspace_resource_group_name
