@@ -346,28 +346,36 @@ def test_first_run_without_stats_index_uses_defaults_and_records_everything_in_t
 
 
 def test_config_is_scoped_to_the_namespace_of_the_running_environment():
-    config = su.build_config({"CLOUDO_ENVIRONMENT": "dev"})
-    assert config["namespace"] == "pagopa.dev"
-    assert config["patterns"] == "traces-*-pagopa.dev,logs-*-pagopa.dev"
-    assert config["dest"] == "stats-cluster-pagopa.dev"
+    config = su.build_config([], {"CLOUDO_ENVIRONMENT": "dev"})
+    assert config == {
+        "namespace": "pagopa.dev",
+        "patterns": "traces-*-pagopa.dev,logs-*-pagopa.dev",
+        "window_days": 7,
+        "dest": "stats-cluster-pagopa.dev",
+        "debug": False,
+    }
 
 
-def test_config_honours_platform_prefixes_and_destination_overrides():
-    config = su.build_config(
-        {
-            "CLOUDO_ENVIRONMENT": "uat",
-            "STORAGE_USED_PLATFORM": "other",
-            "STORAGE_USED_STREAM_PREFIXES": "logs",
-            "STORAGE_USED_DATA_STREAM": "custom",
-            "STORAGE_USED_WINDOW_DAYS": "3",
-        }
-    )
-    assert config == {"namespace": "other.uat", "patterns": "logs-*-other.uat", "dest": "custom", "window_days": 3}
+def test_config_honours_every_argument():
+    argv = ["--platform", "other", "--stream-prefixes", "logs", "--data-stream", "custom", "--window-days", "3", "--debug"]
+    config = su.build_config(argv, {"CLOUDO_ENVIRONMENT": "uat"})
+    assert config == {"namespace": "other.uat", "patterns": "logs-*-other.uat", "dest": "custom", "window_days": 3, "debug": True}
 
 
-def test_config_requires_the_environment():
-    with pytest.raises(ValueError):
-        su.build_config({})
+@pytest.mark.parametrize(
+    "argv, environ",
+    [
+        ([], {}),
+        (["--window-days", "0"], {"CLOUDO_ENVIRONMENT": "dev"}),
+        (["--window-days", "x"], {"CLOUDO_ENVIRONMENT": "dev"}),
+        (["--stream-prefixes", " , "], {"CLOUDO_ENVIRONMENT": "dev"}),
+    ],
+)
+def test_config_rejects_a_missing_environment_or_invalid_arguments(argv, environ):
+    with pytest.raises(SystemExit) as exit_info:
+        su.build_config(argv, environ)
+    assert exit_info.value.code == 2
+
 
 
 def test_run_fails_when_the_destination_did_not_become_a_data_stream():

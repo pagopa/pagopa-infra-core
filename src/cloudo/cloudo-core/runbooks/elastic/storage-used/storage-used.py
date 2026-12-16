@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -7,6 +8,7 @@ from datetime import datetime, timezone
 ELASTIC_API_KEY_SECRET_NAME = "elastic-api-key"
 ELASTIC_BASE_URL_SECRET_NAME = "elastic-base-url"
 DAY_MS = 86_400_000
+DEBUG = False  # set from --debug in main()
 
 # one prefix ILM adds to a copy of a backing index: shrink (with 4 random lowercase url-safe base64 characters),
 # mounted and restored searchable snapshots
@@ -17,7 +19,7 @@ DATASET_RE = re.compile(r"^(?:\.ds-)?(?P<dataset>.+?)-(?P<day>\d{4}\.\d{2}\.\d{2
 
 
 def debug(message):
-  if os.environ.get("STORAGE_USED_DEBUG", "").lower() in ("1", "true", "yes"):
+  if DEBUG:
     print(f"[DEBUG] {message}")
 
 
@@ -283,26 +285,42 @@ def get_runbook_secrets():
   }
 
 
-def build_config(env):
-  environment = env.get("CLOUDO_ENVIRONMENT")
+def positive_int(value):
+  number = int(value)
+  if number < 1:
+    raise argparse.ArgumentTypeError(f"must be a positive integer: {value!r}")
+  return number
+
+
+def build_config(argv, environ):
+  """Read the CLI arguments and the CLOUDO_ENVIRONMENT set by the Cloudo worker; exits 2 on invalid input."""
+  parser = argparse.ArgumentParser(description="Record the storage statistics of the rolled-over Elastic indexes.")
+  parser.add_argument("--platform", default="pagopa", help="platform part of the namespace <platform>.<env> (default: pagopa)")
+  parser.add_argument("--stream-prefixes", default="traces,logs", help="comma-separated data stream prefixes (default: traces,logs)")
+  parser.add_argument("--window-days", type=positive_int, default=7, help="minimum look-back window in days (default: 7)")
+  parser.add_argument("--data-stream", help="stats data stream to write to (default: stats-cluster-<namespace>)")
+  parser.add_argument("--debug", action="store_true", help="print [DEBUG] lines")
+  args = parser.parse_args(argv)
+  environment = environ.get("CLOUDO_ENVIRONMENT")
   if not environment:
-    raise ValueError("CLOUDO_ENVIRONMENT is not set: cannot tell which namespace to analyze")
-  namespace = f"{env.get('STORAGE_USED_PLATFORM', 'pagopa')}.{environment}"
-  prefixes = [p.strip() for p in env.get("STORAGE_USED_STREAM_PREFIXES", "traces,logs").split(",") if p.strip()]
+    parser.error("CLOUDO_ENVIRONMENT is not set: cannot tell which namespace to analyze")
+  prefixes = [p.strip() for p in args.stream_prefixes.split(",") if p.strip()]
+  if not prefixes:
+    parser.error("--stream-prefixes must name at least one prefix")
+  namespace = f"{args.platform}.{environment}"
   return {
     "namespace": namespace,
     "patterns": ",".join(f"{prefix}-*-{namespace}" for prefix in prefixes),
-    "window_days": int(env.get("STORAGE_USED_WINDOW_DAYS", "7")),
-    "dest": env.get("STORAGE_USED_DATA_STREAM", f"stats-cluster-{namespace}"),
+    "window_days": args.window_days,
+    "dest": args.data_stream or f"stats-cluster-{namespace}",
+    "debug": args.debug,
   }
 
 
 def main():
-  try:
-    config = build_config(os.environ)
-  except ValueError as e:
-    print(f"[ERROR] {e}")
-    sys.exit(1)
+  global DEBUG
+  config = build_config(sys.argv[1:], os.environ)
+  DEBUG = config["debug"]
   secrets = get_runbook_secrets()
   debug("secrets retrieved from Key Vault")
   session = ElasticSession(secrets[ELASTIC_API_KEY_SECRET_NAME])

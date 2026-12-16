@@ -10,14 +10,22 @@ A Python runbook, run once a day (shortly after midnight UTC), that collects sta
 
 Same conventions as `ilm-stuck.py`: the Elastic API key and base URL come from the Key Vault (`CLOUDO_ENVIRONMENT_SHORT`), and calls use `requests`.
 
+Environment variables set by the Cloudo worker:
+
 | Env var | Default | Meaning |
 | --- | --- | --- |
-| `CLOUDO_ENVIRONMENT` | required | `dev`, `uat` or `prod`; the script exits 1 if it is not set |
-| `STORAGE_USED_PLATFORM` | `pagopa` | Platform part of the **Namespace** (`<platform>.<env>`, for example `pagopa.dev`) |
-| `STORAGE_USED_STREAM_PREFIXES` | `traces,logs` | Data stream prefixes to analyze; each becomes the pattern `<prefix>-*-<namespace>`, listed with `expand_wildcards=all` because `.ds-*` backing indexes are hidden |
-| `STORAGE_USED_WINDOW_DAYS` | `7` | Minimum look-back window |
-| `STORAGE_USED_DEBUG` | off | Set to `true` to print `[DEBUG]` lines (calls, window, per-index decisions) |
-| `STORAGE_USED_DATA_STREAM` | `stats-cluster-<namespace>` (for example `stats-cluster-pagopa.dev`) | The **Stats data stream** to write to. Its index template (with `data_stream: {}`) must be created outside the script (Terraform or manual); the data stream itself is created by the first write |
+| `CLOUDO_ENVIRONMENT` | required | `dev`, `uat` or `prod`; the script exits 2 if it is not set |
+| `CLOUDO_ENVIRONMENT_SHORT` | `p` | Selects the Key Vault `pagopa-<short>-itn-cloudo-kv` |
+
+Command line arguments (the schedule's `run_args`, for example `--window-days 14 --debug`). Invalid values make the script exit 2:
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `--platform` | `pagopa` | Platform part of the **Namespace** (`<platform>.<env>`, for example `pagopa.dev`) |
+| `--stream-prefixes` | `traces,logs` | Comma-separated data stream prefixes to analyze; each becomes the pattern `<prefix>-*-<namespace>`, listed with `expand_wildcards=all` because `.ds-*` backing indexes are hidden |
+| `--window-days` | `7` | Minimum look-back window, a positive integer |
+| `--data-stream` | `stats-cluster-<namespace>` (for example `stats-cluster-pagopa.dev`) | The **Stats data stream** to write to. Its index template (with `data_stream: {}`) must be created outside the script (Terraform or manual); the data stream itself is created by the first write |
+| `--debug` | off | Print `[DEBUG]` lines (calls, window, per-index decisions) |
 
 ## Algorithm
 
