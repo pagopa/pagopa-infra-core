@@ -13,7 +13,7 @@ locals {
       }
     } : {},
     {
-      "example.dev.platform.pagopa.it" = {
+      replace("example.dev.platform.pagopa.it", ".", "-") = {
         key_vault_name             = data.azurerm_key_vault.kv_nodo.name
         subject                    = "CN=example.dev.platform.pagopa.it",
         renewal_days_before_expiry = 60,
