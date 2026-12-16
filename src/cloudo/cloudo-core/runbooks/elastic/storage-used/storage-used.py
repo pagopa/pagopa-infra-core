@@ -174,7 +174,7 @@ def run(session, base_url, config, now):
   """Collect the statistics of the new rolled-over indexes and store them. Returns the exit code."""
   dest = config["dest"]
   now_ms = int(now.timestamp() * 1000)
-  debug(f"start: base_url={base_url} config={config} now={now.isoformat()}")
+  debug(f"start: base_url=*** config={config} now={now.isoformat()}")
   try:
     newest_response = session.post(
       f"{base_url}/{dest}/_search", json={"size": 0, "aggs": {"newest": {"max": {"field": "recorded_at"}}}}
