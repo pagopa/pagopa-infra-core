@@ -112,6 +112,16 @@
         "oncall": true,
         "team": "core",
         "severity": "Sev1"
+      },
+      {
+        "name": "[Elastic] Daily stats collection",
+        "cron": "0 30 1 * * *",
+        "runbook": "elastic/storage-used/storage-used.py",
+        "run_args": "",
+        "worker_pool": "generic",
+        "enabled": true,
+        "oncall": false,
+        "team": "infra"
       }
     ]
   }
