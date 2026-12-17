@@ -149,6 +149,19 @@ echo "Yarn version: $(yarn --version)"
 # user/session, instead of yarn's default per-user global folder which isn't
 yarn config set prefix /usr/local
 
+### Python venv
+# Terraform local-exec scripts (e.g. keyvault_client_certificates) create their own
+# virtualenv with `python3 -m venv`: on Ubuntu 24.04 pip cannot install system-wide (PEP 668)
+apt-get install -y python3-venv
+
+if python3 -m venv /tmp/venv-check && /tmp/venv-check/bin/pip --version; then
+  echo "✅ python3-venv installed"
+  rm -rf /tmp/venv-check
+else
+  echo "❌ python3-venv NOT working"
+  exit 1
+fi
+
 ### prepare machine for k6 large load test
 cat <<'EOF' > /etc/sysctl.d/99-agent.conf
 net.ipv4.ip_local_port_range = 1024 65535

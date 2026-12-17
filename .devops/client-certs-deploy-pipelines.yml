@@ -33,7 +33,7 @@ resources:
     - repository: terraform
       type: github
       name: pagopa/azure-pipeline-templates
-      ref: 36b9afb7219b3a032d7f83c542398740fe16d7b0 # refs/tags/v6.21.0
+      ref: 613ffc2223ac452e7076cbdc284ba7c508814650 # refs/tags/v6.23.0
       endpoint: "io-azure-devops-github-ro"
 
 variables:
