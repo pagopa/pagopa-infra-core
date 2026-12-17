@@ -103,6 +103,26 @@
         "team": "infra"
       },
       {
+        "name": "[NDP] Update named values for Decoupler - Start day",
+        "cron": "0 58 8 9-11 12 1-5",
+        "runbook": "azure/update_named_values.py",
+        "run_args": "-v decoupler-fiscalCodeNoticeNumber-ttl-duration=3600",
+        "worker_pool": "generic",
+        "enabled": true,
+        "oncall": false,
+        "team": "core"
+      },
+      {
+        "name": "[NDP] Update named values for Decoupler - End day",
+        "cron": "0 58 16 9-11 12 1-5",
+        "runbook": "azure/update_named_values.py",
+        "run_args": "-v decoupler-fiscalCodeNoticeNumber-ttl-duration=64800",
+        "worker_pool": "generic",
+        "enabled": true,
+        "oncall": false,
+        "team": "core"
+      },
+      {
         "name": "[NDP] Daily check of NDP cache alignment and freshness",
         "cron": "0 30 0 * * *",
         "runbook": "ndp/ndp-cache-alignment-and-freshness-check.py",
