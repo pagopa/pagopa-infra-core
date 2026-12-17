@@ -9,46 +9,6 @@ else
   az login --identity > /dev/null
 fi
 
-# UPDATING DECOUPLER TTL VALUES
-
-namedvalues_file="namedvalues_$INPUT"
-
-wget "https://raw.githubusercontent.com/pagopa/pagopa-infra-core/refs/heads/main/src/cloudo/cloudo-core/runbooks/ndp/internal_nodo/$CLOUDO_ENVIRONMENT/$namedvalues_file" -O "$namedvalues_file"
-wget_status=$?
-if [ $wget_status -ne 0 ]; then
-  echo "wget failed with exit code $wget_status while downloading $namedvalues_file" >&2
-  exit $wget_status
-fi
-
-if ! jq -e 'type == "object"' "$namedvalues_file" > /dev/null 2>&1; then
-  echo "downloaded file $namedvalues_file must contain a valid JSON object" >&2
-  exit 1
-fi
-
-while IFS= read -r namedvalue; do
-
-  namedvalue_name=$(jq -r '.key' <<< "$namedvalue")
-  namedvalue_value=$(jq -r '.value | tostring' <<< "$namedvalue")
-
-  response=$(az apim nv update \
-    --resource-group "pagopa-$CLOUDO_ENVIRONMENT_SHORT-api-rg" \
-    --service-name "pagopa-$CLOUDO_ENVIRONMENT_SHORT-apim" \
-    --named-value-id "$namedvalue_name" \
-    --value "$namedvalue_value" \
-    --secret false \
-    --if-match '*' --verbose 2>&1)
-  status=$?
-  echo "$response"
-
-  if [ "$status" -ne 0 ]; then
-    echo "failed to patch APIM named value $namedvalue_name (exit code $status)" >&2
-    exit "$status"
-  fi
-
-done < <(jq -c 'to_entries[]' "$namedvalues_file")
-
-# UPDATING DECOUPLER CONFIGURATION
-
 wget https://raw.githubusercontent.com/pagopa/pagopa-infra-core/refs/heads/main/src/cloudo/cloudo-core/runbooks/ndp/internal_nodo/$CLOUDO_ENVIRONMENT/$INPUT -O "$INPUT"
 wget_status=$?
 if [ $wget_status -ne 0 ]; then
