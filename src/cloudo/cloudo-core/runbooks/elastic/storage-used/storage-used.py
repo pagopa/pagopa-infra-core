@@ -83,16 +83,23 @@ def compute_window(now_ms, newest_recorded_ms, window_days):
   return now_ms - max(min_window_ms, gap_ms), gap_ms > min_window_ms
 
 
-def is_rolled_over(state):
-  """state is the (ILM phase, action) of an index, or None if it is not managed by ILM."""
-  if state is None:
-    return False
-  phase, action = state
-  return phase == "warm" or (phase == "hot" and action == "complete")
+PAST_WARM_PHASES = {"cold", "frozen", "delete"}
 
 
-def select_rolled_over(candidates, analyzed, since_ms, explain_states, now, namespace):
-  """Build the records of the rolled-over indexes not analyzed yet.
+def is_settled(state):
+  """state is the (ILM phase, action) of an index, or None if it is not managed by ILM.
+
+  Only warm indexes with every warm action done are settled: hot sizes still change with a shrink or forcemerge.
+  """
+  return state == ("warm", "complete")
+
+
+def is_past_warm(state):
+  return state is not None and state[0] in PAST_WARM_PHASES
+
+
+def select_settled(candidates, analyzed, since_ms, explain_states, now, namespace):
+  """Build the records of the settled indexes not analyzed yet.
 
   analyzed holds recorded index names: any copy of their Original backing index is skipped. At most one record per
   Original backing index is returned, the one with the fewest copy prefixes.
@@ -112,16 +119,29 @@ def select_rolled_over(candidates, analyzed, since_ms, explain_states, now, name
   states = explain_states([row["index"] for row in new_rows])
   for row in new_rows:
     state = states.get(row["index"])
-    debug(f"{row['index']}: ILM phase/action {state}, {'recorded' if is_rolled_over(state) else 'skipped'}")
+    if not is_settled(state):
+      debug(f"skip {row['index']}: ILM phase/action {state}")
   chosen = {}
+  past_warm = {}
   for row in new_rows:
-    if not is_rolled_over(states.get(row["index"])):
-      continue
+    state = states.get(row["index"])
     original = original_index(row["index"])
+    if is_past_warm(state) and (original not in past_warm or copy_depth(row["index"]) < copy_depth(past_warm[original])):
+      past_warm[original] = row["index"]
+    if not is_settled(state):
+      continue
     if original not in chosen or copy_depth(row["index"]) < copy_depth(chosen[original]["index"]):
       chosen[original] = row
+  missed = sorted(index for original, index in past_warm.items() if original not in chosen)
+  if missed:
+    print(
+      f"[WARN] {len(missed)} indexes in the window were skipped because they passed the warm phase without being"
+      f" recorded: {', '.join(missed)}"
+    )
   records = []
   for row in chosen.values():
+    phase, action = states[row["index"]]
+    debug(f"record {row['index']}: {phase} - {action}, {int(row['dataset.size']) / 1024 ** 3:.2f} GB")
     day, timestamp = original_creation(row["index"], int(row["creation.date"]))
     records.append({
       "index": row["index"],
@@ -171,7 +191,7 @@ def analyzed_indexes(session, base_url, dest, oldest_day):
 
 
 def run(session, base_url, config, now):
-  """Collect the statistics of the new rolled-over indexes and store them. Returns the exit code."""
+  """Collect the statistics of the new settled indexes and store them. Returns the exit code."""
   dest = config["dest"]
   now_ms = int(now.timestamp() * 1000)
   debug(f"start: base_url=*** config={config} now={now.isoformat()}")
@@ -227,8 +247,8 @@ def run(session, base_url, config, now):
         })
       return states
 
-    records = select_rolled_over(candidates, analyzed, since_ms, explain_states, now, config["namespace"])
-    print(f"[INFO] {len(records)} new rolled-over indexes to record")
+    records = select_settled(candidates, analyzed, since_ms, explain_states, now, config["namespace"])
+    print(f"[INFO] {len(records)} new settled indexes to record")
     if not records:
       return 0
 
@@ -294,7 +314,7 @@ def positive_int(value):
 
 def build_config(argv, environ):
   """Read the CLI arguments and the CLOUDO_ENVIRONMENT set by the Cloudo worker; exits 2 on invalid input."""
-  parser = argparse.ArgumentParser(description="Record the storage statistics of the rolled-over Elastic indexes.")
+  parser = argparse.ArgumentParser(description="Record the storage statistics of the settled Elastic indexes.")
   parser.add_argument("--platform", default="pagopa", help="platform part of the namespace <platform>.<env> (default: pagopa)")
   parser.add_argument("--stream-prefixes", default="traces,logs", help="comma-separated data stream prefixes (default: traces,logs)")
   parser.add_argument("--window-days", type=positive_int, default=7, help="minimum look-back window in days (default: 7)")

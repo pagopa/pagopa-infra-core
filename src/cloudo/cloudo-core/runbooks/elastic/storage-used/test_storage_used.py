@@ -42,9 +42,9 @@ def phases(mapping):
     return explain
 
 
-def test_rolled_over_index_becomes_a_record():
+def test_settled_index_becomes_a_record():
     explain = phases({ROW_07["index"]: "warm"})
-    records = su.select_rolled_over([ROW_07], set(), 0, explain, NOW, NS)
+    records = su.select_settled([ROW_07], set(), 0, explain, NOW, NS)
     assert records == [
         {
             "index": ".ds-traces-apm-pagopa.prod-2026.12.07-002115",
@@ -75,12 +75,12 @@ def test_clean_name_keeps_only_traces_or_the_service(index, name):
 
 def test_cold_and_unmanaged_indexes_are_not_recorded():
     explain = phases({ROW_07["index"]: "cold", ROW_08["index"]: None})
-    assert su.select_rolled_over([ROW_07, ROW_08], set(), 0, explain, NOW, NS) == []
+    assert su.select_settled([ROW_07, ROW_08], set(), 0, explain, NOW, NS) == []
 
 
 def test_analyzed_indexes_are_not_sent_to_elasticsearch_again():
     explain = phases({ROW_08["index"]: "warm"})
-    records = su.select_rolled_over(
+    records = su.select_settled(
         [ROW_07, ROW_08], {ROW_07["index"]}, 0, explain, NOW, NS
     )
     assert [r["index"] for r in records] == [ROW_08["index"]]
@@ -89,14 +89,14 @@ def test_analyzed_indexes_are_not_sent_to_elasticsearch_again():
 
 def test_no_ilm_call_when_nothing_is_left_to_check():
     explain = phases({})
-    assert su.select_rolled_over([ROW_07], {ROW_07["index"]}, 0, explain, NOW, NS) == []
+    assert su.select_settled([ROW_07], {ROW_07["index"]}, 0, explain, NOW, NS) == []
     assert explain.calls == []
 
 
 def test_indexes_older_than_the_window_are_ignored():
     explain = phases({ROW_07["index"]: "warm", ROW_08["index"]: "warm"})
     since_ms = 1796700000000  # between the two creation dates
-    records = su.select_rolled_over([ROW_07, ROW_08], set(), since_ms, explain, NOW, NS)
+    records = su.select_settled([ROW_07, ROW_08], set(), since_ms, explain, NOW, NS)
     assert [r["index"] for r in records] == [ROW_08["index"]]
 
 
@@ -108,7 +108,7 @@ def test_mounted_index_takes_day_and_timestamp_from_the_name_not_the_mount_time(
         "dataset.size": "1",
     }
     explain = phases({mounted["index"]: "warm"})
-    (record,) = su.select_rolled_over([mounted], set(), 0, explain, NOW, NS)
+    (record,) = su.select_settled([mounted], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-03"
     assert record["@timestamp"] == "2026-12-03T00:00:00+00:00"
 
@@ -116,7 +116,7 @@ def test_mounted_index_takes_day_and_timestamp_from_the_name_not_the_mount_time(
 def test_index_without_a_date_in_the_name_falls_back_to_creation_date_in_utc():
     undated = dict(ROW_07, index="custom-index", **{"creation.date": "1796687999000"})  # 12-07T23:59:59Z
     explain = phases({undated["index"]: "warm"})
-    (record,) = su.select_rolled_over([undated], set(), 0, explain, NOW, NS)
+    (record,) = su.select_settled([undated], set(), 0, explain, NOW, NS)
     assert record["day"] == "2026-12-07"
     assert record["@timestamp"] == "2026-12-07T23:59:59+00:00"
 
@@ -216,7 +216,7 @@ def run(es):
     return su.run(es, BASE, CONFIG, NOW)
 
 
-def test_run_indexes_only_rolled_over_indexes_by_name():
+def test_run_indexes_only_settled_indexes_by_name():
     es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: ("hot", "rollover")})
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == [ROW_07["index"]]
@@ -226,10 +226,11 @@ def test_run_indexes_only_rolled_over_indexes_by_name():
 @pytest.mark.parametrize(
     "state, recorded",
     [
-        (("hot", "complete"), True),
+        (("hot", "complete"), False),
         (("hot", "rollover"), False),
         (("hot", "forcemerge"), False),
-        (("warm", "shrink"), True),
+        (("warm", "shrink"), False),
+        (("warm", "forcemerge"), False),
         (("warm", "complete"), True),
         (("cold", "complete"), False),
         (("frozen", "complete"), False),
@@ -238,19 +239,39 @@ def test_run_indexes_only_rolled_over_indexes_by_name():
         (None, False),
     ],
 )
-def test_run_records_hot_indexes_with_completed_actions_and_warm_indexes_only(state, recorded):
+def test_run_records_only_warm_indexes_with_completed_actions(state, recorded):
     es = FakeElastic([ROW_07], {ROW_07["index"]: state})
     assert run(es) == 0
     assert [d["index"] for d in es.bulk_docs] == ([ROW_07["index"]] if recorded else [])
 
 
+def test_run_warns_about_indexes_that_passed_warm_without_being_recorded(capsys):
+    # two copies of the same original count once; the warm index still waiting for its actions is not counted
+    rows = [MOUNTED_COLD_08, COLD_SHRUNK_08, ROW_07]
+    es = FakeElastic(rows, {MOUNTED_COLD_08["index"]: "frozen", COLD_SHRUNK_08["index"]: "cold", ROW_07["index"]: ("warm", "forcemerge")})
+    assert run(es) == 0
+    assert not es.bulk_docs
+    out = capsys.readouterr().out
+    assert "[WARN] 1 indexes in the window were skipped because they passed the warm phase" in out
+    assert out.count(".ds-traces-apm-pagopa.prod-2026.12.08-002119") == 1
+    assert f"recorded: {COLD_SHRUNK_08['index']}\n" in out
+
+
+def test_run_does_not_warn_without_indexes_past_warm(capsys):
+    es = FakeElastic([ROW_07, ROW_08], {ROW_07["index"]: "warm", ROW_08["index"]: ("hot", "complete")})
+    assert run(es) == 0
+    assert "[WARN]" not in capsys.readouterr().out
+
+
+MOUNTED_COLD_08 = dict(ROW_08, index="partial-shrink-zz99-.ds-traces-apm-pagopa.prod-2026.12.08-002119")
+COLD_SHRUNK_08 = dict(ROW_08, index="shrink-zz99-.ds-traces-apm-pagopa.prod-2026.12.08-002119")
 LOGS_07 = dict(ROW_07, index=".ds-logs-gps-pagopa.prod-2026.12.07-000012")
 SHRUNK_07 = dict(ROW_07, index="shrink-ab12-.ds-logs-gps-pagopa.prod-2026.12.07-000012")
 MOUNTED_SHRUNK_07 = dict(ROW_07, index="partial-shrink-cd34-.ds-logs-gps-pagopa.prod-2026.12.07-000012")
 
 
 def test_run_describes_a_shrunk_copy_by_its_original_backing_index():
-    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: ("warm", "forcemerge")})
+    es = FakeElastic([SHRUNK_07], {SHRUNK_07["index"]: "warm"})
     assert run(es) == 0
     (doc,) = es.bulk_docs
     assert (doc["index"], doc["dataset"], doc["name"], doc["day"]) == (
