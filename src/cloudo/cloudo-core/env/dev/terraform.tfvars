@@ -3,7 +3,7 @@ env_short            = "d"
 env                  = "dev"
 location_short_ita   = "itn"
 location_short       = "weu"
-cloudo_function_tier = "basic_private"
+cloudo_function_tier = "basic"
 cloudo_ui_tier       = "basic"
 
 ### External resources
