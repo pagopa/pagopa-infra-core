@@ -14,6 +14,7 @@ enabled_features = {
   nsg_metabase        = true
   data_factory_proxy  = false
   vpn_database_access = true
+  icinga_to_posgres   = true
   nsg                 = false
 }
 
