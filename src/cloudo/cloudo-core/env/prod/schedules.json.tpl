@@ -135,7 +135,7 @@
       },
       {
         "name": "[Elastic] Daily stats collection",
-        "cron": "0 30 1 * * *",
+        "cron": "0 30 1/8 * * *",
         "runbook": "elastic/storage-used/storage-used.py",
         "run_args": "",
         "worker_pool": "generic",
