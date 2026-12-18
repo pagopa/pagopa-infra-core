@@ -46,14 +46,7 @@ locals {
   }
 
   italynorth_nsg = merge({
-    crusc8ItnPostgre = {
-      target_subnet_name      = "pagopa-${var.env_short}-itn-crusc8-pgres-flexible-snet"
-      target_subnet_vnet_name = local.vnet_italy_name
-      watcher_enabled         = var.nsg_network_watcher_enabled
 
-      inbound_rules  = local.itn_postgres_base_inbound_rules
-      outbound_rules = []
-    }
     }, var.enabled_features.db_replica_nsg ? {
     fdrItnPostgre = {
       target_subnet_name      = "pagopa-${var.env_short}-itn-fdr-pgres-flexible-snet"
