@@ -7,7 +7,7 @@ resource "azurerm_resource_group" "rg" {
 }
 
 module "cloudo" {
-  source = "git::https://github.com/pagopa/payments-ClouDO.git//src/core/iac?ref=b3860409e711917e328307e5cb107909704b6faf" #0.31.0
+  source = "git::https://github.com/pagopa/payments-ClouDO.git//src/core/iac?ref=2c3fb2d3293dc83c66b9a145ebff280553419c64" # v1.0.0
 
   prefix                    = local.product
   product_name              = var.prefix
@@ -95,8 +95,8 @@ module "cloudo" {
 
   jsm_api_key = var.env_short == "p" ? data.azurerm_key_vault_secret.opsgenie_token.0.value : ""
 
-  schemas   = file("${path.module}/env/${var.env}/schemas.json.tpl")
-  schedules = file("${path.module}/env/${var.env}/schedules.json.tpl")
+  schemas   = file("${path.module}/env/${var.env}/schemas.yaml")
+  schedules = file("${path.module}/env/${var.env}/schedules.yaml")
 
   orchestrator_image = {
     image_name        = var.cloudo_orchestrator.image_name
@@ -126,7 +126,7 @@ module "cloudo" {
     registry_password = data.azurerm_key_vault_secret.github_pat.value
   }
 
-  cloudo_agent_enabled = var.env_short != "u" ? true : false
+  cloudo_agent_enabled = var.env_short == "p" ? true : false
 
   agent_image = {
     image_name        = var.cloudo_agent.image_name
