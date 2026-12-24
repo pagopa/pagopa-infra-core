@@ -4,6 +4,11 @@ data "azurerm_key_vault" "kv_core" {
 }
 
 
+data "azurerm_key_vault" "kv_core_itn" {
+  name                = "${local.product_ita}-core-kv"
+  resource_group_name = "${local.product_ita}-core-sec-rg"
+}
+
 module "domain_key_vault_secrets_query" {
   source = "./.terraform/modules/__v4__/key_vault_secrets_query"
 
