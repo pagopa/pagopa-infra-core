@@ -96,3 +96,6 @@ steps:
           exit 1
         fi
         python3 -u .devops/templates/tf-apply-all.py ${{ parameters.ENV }} $(Agent.BuildDirectory) $(cicd-slack-webhook) '$(System.CollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)' ${{ parameters.DRY_RUN }}
+    env:
+      # required by tf-apply-all.py to request fresh OIDC tokens during long runs
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
