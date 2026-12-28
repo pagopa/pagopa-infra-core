@@ -8,7 +8,7 @@ resource "azurerm_resource_group" "sftp_storage_rg" {
 # sops-encrypted secret, uploaded to the core key vault by next-core-secrets
 data "azurerm_key_vault_secret" "sftp_storage_allowed_ips" {
   name         = "sftp-storage-allowed-ips"
-  key_vault_id = data.azurerm_key_vault.kv_core.id
+  key_vault_id = data.azurerm_key_vault.kv_core_itn.id
 }
 
 locals {

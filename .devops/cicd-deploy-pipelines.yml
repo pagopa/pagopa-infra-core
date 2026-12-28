@@ -82,6 +82,34 @@ variables:
       value: "$(TF_UAT_AKS_AZURE_DEVOPS_SA_TOKEN)"
     ${{ if eq(parameters.ENV, 'prod') }}:
       value: "$(TF_PROD_AKS_AZURE_DEVOPS_SA_TOKEN)"
+  - name: second_aks_name
+    ${{ if eq(parameters.ENV, 'dev') }}:
+      value: "$(TF_SECOND_AKS_DEV_NAME)"
+    ${{ if eq(parameters.ENV, 'uat') }}:
+      value: "$(TF_SECOND_AKS_UAT_NAME)"
+    ${{ if eq(parameters.ENV, 'prod') }}:
+      value: "$(TF_SECOND_AKS_PROD_NAME)"
+  - name: second_aks_apiserver_url
+    ${{ if eq(parameters.ENV, 'dev') }}:
+      value: "$(TF_SECOND_DEV_AKS_APISERVER_URL)"
+    ${{ if eq(parameters.ENV, 'uat') }}:
+      value: "$(TF_SECOND_UAT_AKS_APISERVER_URL)"
+    ${{ if eq(parameters.ENV, 'prod') }}:
+      value: "$(TF_SECOND_PROD_AKS_APISERVER_URL)"
+  - name: second_aks_azure_devops_sa_ca_crt
+    ${{ if eq(parameters.ENV, 'dev') }}:
+      value: "$(TF_SECOND_DEV_AKS_AZURE_DEVOPS_SA_CACRT)"
+    ${{ if eq(parameters.ENV, 'uat') }}:
+      value: "$(TF_SECOND_UAT_AKS_AZURE_DEVOPS_SA_CACRT)"
+    ${{ if eq(parameters.ENV, 'prod') }}:
+      value: "$(TF_SECOND_PROD_AKS_AZURE_DEVOPS_SA_CACRT)"
+  - name: second_aks_azure_devops_sa_token
+    ${{ if eq(parameters.ENV, 'dev') }}:
+      value: "$(TF_SECOND_DEV_AKS_AZURE_DEVOPS_SA_TOKEN)"
+    ${{ if eq(parameters.ENV, 'uat') }}:
+      value: "$(TF_SECOND_UAT_AKS_AZURE_DEVOPS_SA_TOKEN)"
+    ${{ if eq(parameters.ENV, 'prod') }}:
+      value: "$(TF_SECOND_PROD_AKS_AZURE_DEVOPS_SA_TOKEN)"
   - name:  kv_name
     ${{ if eq(parameters.ENV, 'dev') }}:
       value: "pagopa-d-kv"
@@ -120,5 +148,9 @@ stages:
               AKS_API_SERVER_URL: '${{ variables.aks_apiserver_url }}'
               AKS_AZURE_DEVOPS_SA_CA_CRT: '${{ variables.aks_azure_devops_sa_ca_crt }}'
               AKS_AZURE_DEVOPS_SA_TOKEN: '${{ variables.aks_azure_devops_sa_token }}'
+              SECOND_AKS_NAME: '${{ variables.second_aks_name }}'
+              SECOND_AKS_API_SERVER_URL: '${{ variables.second_aks_apiserver_url }}'
+              SECOND_AKS_AZURE_DEVOPS_SA_CA_CRT: '${{ variables.second_aks_azure_devops_sa_ca_crt }}'
+              SECOND_AKS_AZURE_DEVOPS_SA_TOKEN: '${{ variables.second_aks_azure_devops_sa_token }}'
               KV_NAME: '${{ variables.kv_name }}'
               DRY_RUN: '${{ parameters.DRY_RUN }}'

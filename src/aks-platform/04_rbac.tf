@@ -367,7 +367,7 @@ resource "kubernetes_cluster_role" "azdo_cluster_admin" {
   rule {
     api_groups = [""]
     resources  = ["namespaces", "services", "configmaps", "secrets", "serviceaccounts", "networkpolicies"]
-    verbs      = ["get", "list", "watch", ]
+    verbs      = ["get", "list", "watch", "patch", "create"]
   }
 
   rule {
@@ -473,7 +473,7 @@ resource "kubernetes_cluster_role" "azdo_cluster_admin" {
   rule {
     api_groups = ["networking.k8s.io"]
     resources  = ["networkpolicies"]
-    verbs      = ["get"]
+    verbs      = ["get", "delete"]
   }
 
   rule {

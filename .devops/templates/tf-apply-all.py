@@ -65,6 +65,46 @@ def azure_login():
   run_command(cmd)
 
 
+def refresh_oidc_token():
+  """Request a fresh Azure DevOps OIDC token and propagate it to terraform (ARM_OIDC_TOKEN) and az CLI.
+
+  The idToken exposed by AzureCLI@2 is fetched once at task start and expires after a short time,
+  causing AADSTS700024 on the folders applied last. Older azurerm/azuread providers and the
+  terraform <1.10 azurerm backend cannot refresh it on their own, so we do it before each folder.
+  """
+  if os.environ.get('ARM_USE_OIDC', '').lower() != 'true':
+    return
+
+  request_uri = os.environ.get('SYSTEM_OIDCREQUESTURI')
+  access_token = os.environ.get('SYSTEM_ACCESSTOKEN')
+  service_connection_id = os.environ.get('AZURESUBSCRIPTION_SERVICE_CONNECTION_ID')
+  if not (request_uri and access_token and service_connection_id):
+    print(f"{bcolors.WARN}Warning: cannot refresh OIDC token (missing SYSTEM_OIDCREQUESTURI, SYSTEM_ACCESSTOKEN "
+          f"or AZURESUBSCRIPTION_SERVICE_CONNECTION_ID); using the existing one.{bcolors.ENDC}")
+    return
+
+  try:
+    response = requests.post(
+      f"{request_uri}?api-version=7.1&serviceConnectionId={service_connection_id}",
+      headers={'Authorization': f'Bearer {access_token}', 'Content-Type': 'application/json'},
+      timeout=30
+    )
+    response.raise_for_status()
+    token = response.json()['oidcToken']
+
+    os.environ['ARM_OIDC_TOKEN'] = token
+    run_command(['az', 'login', '--service-principal',
+                 '--username', os.environ['ARM_CLIENT_ID'],
+                 '--tenant', os.environ['ARM_TENANT_ID'],
+                 '--federated-token', token,
+                 '--allow-no-subscriptions', '--output', 'none'])
+    if os.environ.get('ARM_SUBSCRIPTION_ID'):
+      run_command(['az', 'account', 'set', '--subscription', os.environ['ARM_SUBSCRIPTION_ID']])
+    print("Azure OIDC token refreshed.")
+  except Exception as e:
+    print(f"{bcolors.WARN}Warning: OIDC token refresh failed, using the existing one: {e}{bcolors.ENDC}")
+
+
 def run_command(cmd, cwd=None, env=None):
   result = subprocess.run(
     cmd,
@@ -327,6 +367,7 @@ def main():
     if env in config.get('limit_env', ["dev", "uat", "prod"]):
       try:
         print(f"##[group]{bcolors.SECTION}=== Applying [{folder_index}/{total_folders}] '{folder}' (env: {env}) ==={bcolors.ENDC}")
+        refresh_oidc_token()
         apply_summaries[folder] = apply_folder(repo_path, folder, config, env, k8s_config_folder, dry_run)
         print(f"{bcolors.OK}Successfully applied folder {folder_index}/{total_folders} '{folder}': {apply_summaries[folder]}{bcolors.ENDC}")
       except Exception as e:
