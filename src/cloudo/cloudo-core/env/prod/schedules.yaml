@@ -118,3 +118,13 @@ schedule-default:
     enabled: true
     oncall: false
     team: infra
+  - name: '[pgsql] Nodo storico history check'
+    cron: 0 0 6 * * *
+    runbook: pgsql/history-check/history-check.py
+    run_args: --host nodo-storico-db.p.internal.postgresql.pagopa.it --keyvault-name pagopa-p-nodo-kv
+      --user-secret db-administrator-login --password-secret db-administrator-login-password
+      --log-database nodo --log-schema partition --log-table pg_log --jobs job_modify_partition,job_modify_partition_monthly,job_archive_partition,job_archive_partition_monthly
+    worker_pool: generic
+    enabled: true
+    oncall: true
+    team: infra
